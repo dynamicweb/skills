@@ -64,7 +64,7 @@ Place in the application root (next to `bin/` and `wwwroot/`). Minimum useful fi
 }
 ```
 
-- `FilesPath` — overrides the default `/wwwroot/Files` location. Use `\\` on Windows, forward slashes on Linux.
+- `FilesPath` — overrides the default `/wwwroot/Files` location. Use `\\` on Windows, forward slashes on Linux. The folder must exist: a missing one stops the host at startup (see Common Pitfalls).
 - `Database.*` — overrides what is in `GlobalSettings.Database.config` for this environment. Useful for local dev pointing at a local SQL Server while the Files folder belongs to a shared solution.
 - Create `appsettings.Development.json`, `appsettings.Production.json` etc. for environment-specific values.
 
@@ -333,7 +333,9 @@ Templates/Designs/**/_parsed
 
 ## Common Pitfalls
 
-**Setup Guide redirect loop** — caused by: (a) `FilesPath` in `appsettings.json` not resolving, (b) bad DB credentials in `GlobalSettings.Database.config`, or (c) DB found but schema not applied. Verify each in that order.
+**Missing Files folder** — when `FilesPath` (or the default `wwwroot/Files`) points at a folder that does not exist, the host does not start: it throws `DirectoryNotFoundException` at startup, before any request reaches the Setup Guide. Create the folder or fix the path.
+
+**Setup Guide redirect loop** — the host starts but keeps sending you to the Setup Guide: (a) bad DB credentials in `GlobalSettings.Database.config`, or (b) DB found but schema not applied. Verify each in that order.
 
 **Config hierarchy confusion** — if a setting change in the admin UI has no effect, check whether a higher-priority `.config` file (alphabetically later) is overriding it.
 

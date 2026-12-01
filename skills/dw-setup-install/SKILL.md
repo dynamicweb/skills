@@ -95,7 +95,7 @@ pwsh -NoProfile -File "scripts/install-swift2.ps1" `
 3. Runs `sqlpackage /Action:Import` to create the database
 4. Adds `FormSubmit.FormSubmitReferer` when the database lacks it (see "The form submit column" below)
 5. Extracts Swift 2 files to the target `FilesPath`
-6. Extracts demo product images
+6. Merges the demo data zip's inner `Files` folder (images, digital assets, product assets, `System`) into `FilesPath`
 7. Copies the temporary `Custom.Mcp` add-ins into `Files/System/AddIns/Installed/Custom.Mcp.10.0.0`
 8. Writes a one-time bootstrap manifest to `Files/System/mcp-bootstrap.json`
 9. Writes `GlobalSettings.Database.config` with the database connection
@@ -117,8 +117,8 @@ If the automated script fails (no sqlpackage, download blocked, wrong SQL Server
 
 2. **Download Swift 2** from `https://doc.dynamicweb.com/downloads/swift`:
    - Database ZIP -> extract `.bacpac`
-   - Files ZIP -> extract to `wwwroot/Files/`
-   - Demo data ZIP -> extract to `Files/Images/`
+   - Files ZIP -> extract to `wwwroot/Files/`. The same `Swift_v<version>_Files.zip` is also a GitHub release asset: `https://github.com/dynamicweb/Swift/releases/download/v<version>/Swift_v<version>_Files.zip` (v2.3.0 onward).
+   - Demo data ZIP -> it nests `swift-demo-data-<version>/Files/{Images, Digital assets, Product assets, System}`. Merge that inner `Files` folder into `wwwroot/Files/`; do not extract the zip into `Files/Images/`.
 
 3. **Import database** via SSMS "Import Data-tier Application" or:
    ```

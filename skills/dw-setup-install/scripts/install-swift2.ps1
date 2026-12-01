@@ -462,13 +462,16 @@ if (Test-Path $demoZip) {
 
     Expand-Archive -Path $demoZip -DestinationPath $demoExtract -Force
 
-    $imagesDir = Join-Path $FilesPath "Images"
-    if (-not (Test-Path $imagesDir)) {
-        New-Item -ItemType Directory -Path $imagesDir -Force | Out-Null
+    # The zip nests swift-demo-data-<ver>\Files\{Images, Digital assets, Product assets, System};
+    # that inner Files folder merges into the Files root, it does not go under Files\Images.
+    $demoFiles = Get-ChildItem -Path $demoExtract -Directory -Filter "Files" -Recurse -Depth 1 |
+        Sort-Object { $_.FullName.Length } | Select-Object -First 1
+    if (-not $demoFiles) {
+        Write-Fail "Demo data ZIP has no Files folder (expected swift-demo-data-<version>\Files). Inspect $demoExtract."
     }
 
-    Copy-Item -Path "$demoExtract\*" -Destination $imagesDir -Recurse -Force
-    Write-OK "Demo data extracted to $imagesDir"
+    Copy-Item -Path "$($demoFiles.FullName)\*" -Destination $FilesPath -Recurse -Force
+    Write-OK "Demo data Files merged into $FilesPath"
 }
 else {
     Write-Warn "Demo data ZIP not found. Skipping demo data extraction."

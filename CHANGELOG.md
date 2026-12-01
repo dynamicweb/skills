@@ -3,6 +3,11 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.1]
+
+- `dw-setup-install`: the Swift demo data zip nests `swift-demo-data-<version>/Files/{Images, Digital assets, Product assets, System}`, and that inner `Files` folder merges into the Files root. `install-swift2.ps1` used to copy the whole zip into `Files/Images`; it now merges the inner folder and stops when the zip has none. The manual path says the same and names the GitHub release asset `Swift_v<version>_Files.zip` (v2.3.0 onward) as a second source for the Files zip.
+- `dw-setup-config`: a `FilesPath` folder that does not exist stops the host at startup with `DirectoryNotFoundException`; it does not cause a Setup Guide redirect loop. The pitfall is split in two and the `FilesPath` key notes that the folder must exist.
+
 ## [6.13.0]
 
 - `dw-swift-migrate-site`, `dw-swift-upgrade`, `dw-swift-page-design` and `dw-pim-migrate-dw9` run on the standard MCP tools. The migration tools (`build_pages`, `extract_site_content`, `setup_website_chrome` and the rest) are being removed, and test migrations of three kinds of source (WordPress, Webflow, a Dynamicweb Swift 1 site) built sites at least as good with the standard tools. No skill checks for or names those tools any more. The page build uses `save_pages` → `save_grid_rows` → `save_paragraphs` → `set_paragraph_item_fields` and reads each page back; the brand uses `save_color_schemes`, `save_typographies` and `save_button_styles` assigned with `save_areas`; header and footer are pages under a parent page linked in the website's `Swift-v2_Master` fields; the catalog pages are copied with `copy_page` and every copied setting is checked for the other website's ids. `dw-pim-migrate-dw9` uses the DW9 tools when a configuration has them and otherwise continues on Data Integration and the PIM tools, which is untested against a real DW9 export.
