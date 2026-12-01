@@ -149,7 +149,7 @@ helper appends its own token after whatever query string the caller supplied rat
 into one query string. The malformed-looking URL serves `200` and does bust the browser cache; it
 is cosmetic, and the explicit token is the half that does the work.
 
-Two follow-on rules:
+Three follow-on rules:
 
 1. **Verify the token moved, not just that the server has the new file.** After the first CSS edit
    on a new host, save, reload the page source, and read the emitted `href`. Your own `v=` value
@@ -160,6 +160,15 @@ Two follow-on rules:
    `ProductListComponentSelector` CSS-hide lever in
    [`component-system-and-reskin.md`](../../dw-swift-building/references/component-system-and-reskin.md) — a hide that lives only in a stale-cached CSS file is no
    hide at all.)
+3. **Version every `/Files` link that does not go through `AddStylesheet` / `AddScript`.** Static
+   files under `/Files` are served with `Cache-Control: public, max-age=604800` (a week, under IIS
+   [dw 10.30.8]), and a link written with `Pageview.Meta.AddCustomTag` or as literal markup
+   gets no token at all. A web app manifest, icon, `apple-touch-icon` or preload link without one
+   stays stale on a phone for that week: an installed home-screen icon keeps the old short name.
+   Append `?v=<System.IO.File.GetLastWriteTimeUtc(path).Ticks>` in the head include, put `?v=` on the
+   icon URLs inside the manifest too, and keep the manifest's `id` fixed so an installed app keeps
+   its identity. Test: every `<link rel="manifest|icon|apple-touch-icon">` under `/Files` carries
+   `?v=`, and touching the file changes it in the next page response.
 
 **Why `Custom/` not `Assets/css/`?** `Assets/css/` is Swift-shipped output; a file there is
 indistinguishable from Swift's own. Keeping the project file in `Custom/` (the tenant-extension

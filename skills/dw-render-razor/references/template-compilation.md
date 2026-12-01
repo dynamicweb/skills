@@ -31,6 +31,7 @@ problem, or a file served as text.
 | The template's own C# printed as HTML-escaped text | A compile error — the error page dumps the generated listing | Read the one-line compiler message **above** the listing, not the listing |
 | `The using directive for 'X' appeared previously in this namespace`, once per included file | The compile unit is shared across `@Include`s (§3) | Expect a scope collision immediately below it |
 | `A local variable or function named 'X' is already defined in this scope`, naming a file you did not edit | Same cause (§3) | Rename the local in the file you *did* edit, with a per-file prefix |
+| `'Order' does not contain a definition for 'CustomerReference'` | The checkout's PO / customer reference is `Order.Reference` on `Dynamicweb.Ecommerce.Orders.Order` (stored as `OrderReference`, posted as `EcomOrderReference`, returned by MCP order reads as `purchaseOrderNumber`); there is no `CustomerReference` [dw 10.30.8] | Read `o.Reference`. The failed compile takes the whole cart page down, not only the line |
 
 The replacements met most often in Swift templates on DW 10.28.x:
 
@@ -63,7 +64,7 @@ there:
 | Missing member | Substitute on `ViewModelTemplate<T>` |
 |---|---|
 | `GetGlobalValue("Key")` (a `TemplateBase` member) | `Dynamicweb.Configuration.SystemConfiguration.Instance.GetValue(path)`, where `path` is a `/Globalsettings/System/<Key>` or `/Globalsettings/Ecom/<Key>` shape. A key absent from `GlobalSettings.config` returns an empty string, so confirm the key exists before building a banner on it |
-| `@Html.Raw(value)` (the MVC `Html` helper) | Plain `@value`. Razor's encoding is a no-op for content with no HTML-special characters, and `ShortDescription` / `LongDescription` are already HTML strings that DW emits un-escaped. Pre-escape in C# when a value can legitimately carry `<`, `>`, `&`, `"` or `'` |
+| `@Html.Raw(value)` (the MVC `Html` helper) | Plain `@value`, which on this base writes the string **raw**: nothing is HTML-encoded, whatever the content [dw 10.30.8]. That is why `ShortDescription` / `LongDescription` HTML renders as markup. Encode every value that can carry `<`, `>`, `&`, `"` or `'` yourself with `System.Net.WebUtility.HtmlEncode(value)`, a JSON string in an attribute in particular: unencoded, `data-x="@json"` ends at the JSON's first `"` |
 
 `@Html.Raw`'s error surfaces under the **wrong file** — reported against the page layout as a flood
 of duplicate-using / nullable warnings, with the real `'Html' does not exist` line at the bottom.
@@ -165,6 +166,16 @@ permissions in turn.
 
 **So assert on a marker the template itself emits, and grep the served markup for
 `Template file not found`** whenever a paragraph's markers are absent at HTTP 200.
+
+**A Forms for Editors form takes its template from the form record, not from the paragraph.** The
+paragraph's `FormTemplate` setting does not select it; the form's own default template
+(`FormDefaultTemplate`) does, as a path relative to the design folder (`Forms/Form/Default.cshtml`;
+a bare `Default.cshtml` does not resolve). With it empty the platform falls back to its embedded
+table template, so a Swift 2 page shows an unstyled `<table class="formtable">`. The form's
+required-label value (`FormLabelRequired`) is rendered as a picture path, so `*` there gives a broken
+`<img src="/Files/*">` after every required label; leave it empty [dw 10.30.8 · swift 2.5.0].
+Test: the page with the form carries `item-inner`, no `formtable`, and no `img` whose
+`src` ends in `/Files/*`.
 
 ## 6. What the render can decide — and what it cannot
 
