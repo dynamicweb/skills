@@ -3,6 +3,13 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.9]
+
+- `dw-demo-swift`, `re-skin.md` and `styles-assets.md`: brand CSS goes in the theme's `Custom/brand.css` and `CustomHeadInclude` stays on `DefaultHeadInclude.cshtml`; the text that said to point the field at a customer head include is corrected, because that unloads the theme sheet. A recoloured inline logo SVG gets its own class names.
+- `dw-demo-swift`, `styles-assets.md`: a numbered section, Bump the theme on a delivered demo: only files still identical to the old layer version are replaced, and the site's own brand files are never touched.
+- `dw-demo-swift`: a header grid row in a dark colour scheme renders no background (`header-menu.md`); a B2C demo clears the anonymous-users price setting (symptom index and `customer-center.md`).
+- `dw-demo-base`: `scripts/unpack_webarchive.py` and the steps in `branded-demo-paths.md` for a brand site that refuses automated clients (the owner saves web archives); `pii-sweep.md` gains five checked steps for removing an inherited website from a cloned host. The skill now declares Python 3.12 or later.
+
 ## [6.13.8]
 
 - `dw-demo-swift`: `Merge-DwLayerManifests.ps1` checks the files a manifest names against everything the composed layers stage, per mode, instead of per layer, so an edition whose feature layers name pages another layer ships composes; new Pester tests.
