@@ -364,11 +364,14 @@ Four traps were met on one build each and are stated as that build found them:
 - **A contract account can see two quantity ladders at once.** With list tiers and account tiers on
   one product, the price table on the product page shows both, interleaved. Show one row per
   quantity at the lowest price the buyer gets, in the price table template.
-- **A second language starts with an empty product list.** The edition's storefront index
-  definitions set `SkipProductTranslations` to True, and the MCP tools refuse a product name on a
-  second language. Turn product translations on in the index definitions, add the products with
-  `add_products_to_language`, write names and short descriptions by SQL, then rebuild the product
-  indexes.
+- **A second language starts with an empty product list.** `add_products_to_language` creates the
+  language rows without price, number, stock, pictures, detail rows or category field values, and the
+  MCP tools refuse a product name on a second language. Add the products with
+  `add_products_to_language`, copy those columns and rows from the default-language rows, write names
+  and short descriptions by SQL, then rebuild the product indexes
+  ([`language-layers.md`](../../dw-demo-swift/references/language-layers.md)). The index definitions'
+  `SkipProductTranslations` True did not stop the listing once the rows had prices; any other effect
+  on a second language is not measured.
 
 Four more are owned by a foundational skill and bite a tool build the same way: every variant group
 goes on a product before any combination ([`dw-pim-modelling`](../../dw-pim-modelling/SKILL.md));

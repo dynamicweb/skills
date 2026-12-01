@@ -113,8 +113,25 @@ pool recycled, then showed the new amount; the reverse change behaved the same [
 job's own cache settings do not reach this cache, and no MCP tool clears it or recycles the
 application, so a price feed ends with a step the user performs: a recycle (or a cache clear the
 user has proven for prices) before anyone judges a price on a page. A scheduled price feed carries
-the same staleness into every run. The per-surface table is
+the same staleness into every run. Whether naming the price service on the job's Cache tab clears
+it, as it does for stock below, is unmeasured. The per-surface table is
 [`../../dw-data-access/references/cache-invalidation.md`](../../dw-data-access/references/cache-invalidation.md).
+
+**Stock written by a job stays stale on the storefront unless the job clears the stock services
+itself.** Measured with a Dynamicweb-provider activity writing `EcomStockUnit` [dw 10.30.8]: the log
+read `The number of rows affected: <n> in the EcomStockUnit table`, the run completed, and the
+product page kept the old quantity per location until the application recycled (so a first check
+after a recycle passes by accident). A job clears only the services named on its Cache tab, and no
+MCP tool sets that tab: set it in the admin activity editor or in the job file
+([`job-file-format.md`](job-file-format.md#running-a-job-and-proving-it-did-something)). Name the
+**service classes** `Dynamicweb.Ecommerce.Stocks.StockUnitService` and
+`Dynamicweb.Ecommerce.Stocks.StockService`; with both, the run completed and the next request showed
+the new quantity, no recycle. The entry must be a class that implements
+`Dynamicweb.Caching.ICacheStorage`: `Dynamicweb.Ecommerce.Stocks.StockUnitServiceCacheStorage` does
+not, and naming it fails the job **after** the rows are written (`Unable to cast object of type
+'...StockUnitServiceCacheStorage' to type 'Dynamicweb.Caching.ICacheStorage'`, status
+`CompletedWithError`). Prove it by changing one figure at the source, running the activity and
+reading that location's quantity on the product page with no recycle in between.
 
 **Safety settings for an update-only feed.** `UpdateOnlyExistingProducts` + `UpdateOnlyExistingRecords`
 + `UseStrictPrimaryKeyMatching = True`, with every `RemoveMissing*` / `DeactivateMissingProducts` =

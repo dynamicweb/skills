@@ -69,6 +69,14 @@ route is in use, follow it to the renderer paragraph's own `Template` setting.
 That renderer paragraph also carries `RenderInTestMode` and `TestOrderId`, which is **the supported
 way to preview a mail body in a browser without placing an order**.
 
+**The template decides the body only, never the subject.** The subject is the cart app's
+`Mail<n>Subject` setting with exactly three placeholders replaced, `{OrderID}`,
+`{OrderIntegrationOrderId}` and `{OrderCustomerName}`, before the body renders: a body that rendered "not accepted" went out under the configured
+"received" subject [dw 10.30.8]. Use
+a neutral subject such as `Your order {OrderID}`; a state-dependent subject needs compiled code, and
+the one hook raised before the send in the code path is the `Ecom7CartSendMails` notification, which
+carries `CartModuleSettings`.
+
 ## Cart-flow states notify exactly like order-flow states
 
 Cart-flow states carry and honour the same six mail columns as order-flow states —

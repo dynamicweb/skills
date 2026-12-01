@@ -3,6 +3,45 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.7]
+
+- `dw-demo-swift`: a new numbered section, Step L, for what follows `create_language_version`: ecom language binding, page permissions copied onto each layer copy, the product page per layer, product columns, method translations and Swift labels, each with an assert. The permission and product-page facts were already in `language-layers.md` and were missed on fresh builds.
+- `dw-demo-swift`, `language-layers.md`: one table of what `create_language_version` leaves undone, including the country an area without an ecommerce country takes from its culture.
+- `dw-pim-localization`, `translation-mechanics.md`: the language-independent product columns a new language row starts empty on. `dw-demo-base`, `branded-demo-paths.md`: the empty product list is no longer blamed on `SkipProductTranslations`.
+
+## [6.13.6]
+
+- `dw-data-access`, `recipes-commerce-orders.md`: a backdated order date shows after the `OrderService` flush on 10.30.x; the recycle stays only where the flush has no effect. The same correction in `cache-invalidation.md`, `order-lifecycle.md` and `tool-surface-gaps.md`.
+- `dw-demo-base`: steps 5 (story dates) and 6 (rehearsal reset) in the canonical flow, each with its assert; the mechanics are in `pre-demo-check.md` section 3, and `dw-demo-erp` `mock-deltas.md` points at them.
+- `dw-commerce-orders`: reading a buyer's orders per customer number instead of per sign-in (`order-lifecycle.md`); the per-code voucher fields (`promotions-engines.md`).
+- `dw-swift-building`, `shipped-template-defects.md`: the members the order detail template leaves out. `dw-commerce-b2b`, `dc-scoping.md`: account prices go on variant rows only, as a numbered step with a census assert.
+
+## [6.13.5]
+
+- `dw-integration-framework`: inline authentication on `save_integration_endpoint` lands on that one endpoint and no tool writes a collection's authentication; the SQL route is in `dw-data-access` `recipes-integration.md`.
+- `dw-integration-framework`, `provider-behaviour.md` and `job-file-format.md`: an activity that writes stock leaves the storefront on the old figure until the job's `serviceCacheSettings` names the two stock service classes; the `*CacheStorage` names make the job fail after its rows are written.
+- `dw-demo-erp`: a fourth flavor, `references/api-layer-mock.md`, for showing the platform running on a customer's own APIs.
+
+## [6.13.4]
+
+- `dw-commerce-orders` and `dw-demo-swift`: `updateorderlines` skips a posted quantity of 0, so a cart line is removed through its own delete link; the text that said to zero the line is corrected.
+- `dw-data-access`, `recipes-commerce.md`: existing order validation rows and rules are writable through the Management API (`ValidationSave`, `ValidationRuleSave`); creating new rows that way is an open question and SQL stays the route for them. `checkout-configuration.md` and `pricing-fees-and-validation.md` no longer say SQL only.
+- `dw-commerce-orders`, `checkout-configuration.md`: two numbered recipes with asserts, a server-side checkout guard without compiled code and a charge as its own order line.
+- `dw-commerce-orders`: the order mail subject is the cart app's setting with three placeholders (`order-notifications.md`); a consolidated payment counts as paid only when it is complete (`order-lifecycle.md`).
+
+## [6.13.3]
+
+- `dw-demo-pim`, `canonical-setup-order.md`: step 7a gives each data model its own tab on the product edit screen (payload keys in `screen-authoring.md`), and step 15a makes a kit findable from one of its parts; both carry an assert. New trap rows: pass the Images category id to `add_product_image`, and add dashboard widgets before removing the old ones.
+- `dw-pim-modelling`, `structural-model.md`: the product overview's Assets card drops an image stored as an absolute URL; a converted weight shows the base unit's label and an empty decimal shows 0.
+- `dw-pim-localization` and `dw-data-access`: global product field labels have no translation tool; the SQL recipe is in `recipes-pim.md`.
+- `dw-content-modelling`, `page-paragraph-writes.md`: the derived paragraph header also applies to Text and Video player. `dw-commerce-catalog`, `catalog-publishing.md`: the feed's XSLT stylesheet is stored as a bare file name.
+
+## [6.13.2]
+
+- `dw-render-razor`, `template-compilation.md`: a plain `@value` on a ViewModelTemplate is written raw, so encode it (JSON in an attribute in particular); the compile error for `Order.CustomerReference` points at `Order.Reference`, the order's PO reference; a Forms for Editors form takes its template from the form record, not from the paragraph setting.
+- `dw-render-razor`, `razor-surfaces-and-pitfalls.md`, cache busters: a `/Files` link that `AddStylesheet`/`AddScript` did not write (manifest, icons, preload) needs its own version query, because static files are cached for a week.
+- `dw-commerce-b2b`, `account-shape.md`: where account-level attributes live (user fields on each login resolved by customer number, address fields per delivery site).
+
 ## [6.13.1]
 
 - `dw-setup-install`: the Swift demo data zip nests `swift-demo-data-<version>/Files/{Images, Digital assets, Product assets, System}`, and that inner `Files` folder merges into the Files root. `install-swift2.ps1` used to copy the whole zip into `Files/Images`; it now merges the inner folder and stops when the zip has none. The manual path says the same and names the GitHub release asset `Swift_v<version>_Files.zip` (v2.3.0 onward) as a second source for the Files zip.

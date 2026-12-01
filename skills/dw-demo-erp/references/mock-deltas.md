@@ -233,6 +233,10 @@ No live fire. No JSON file open. Data + rule + template tell the story.
 2. The run executes on the scheduler's next poll (typically under a minute), not synchronously with the click. Verify by the task's **Last run** timestamp flipping to now + green status (one SQL transaction, sub-second once it fires) — not by the click itself.
 3. **Flush the Ecommerce product/price service caches.** A SQL RESET restores the DB and nothing else: the storefront keeps serving the pre-RESET price from a read-through cache that the transaction never invalidated, so the *next* rehearsal opens on stale values. `POST /Admin/Api/CacheInformationRefresh` per Ecommerce product/price service cache (enumerate them with `GET /Admin/Api/GetServiceCaches`), then re-read a rendered PDP as the check. An option-3 activity does this for you — that is the reason to prefer it for any storefront beat.
 4. Settings → Search → Repositories → Products → BuildIndex (or `POST /admin/api/BuildIndex` with the management API bearer). Required because raw SQL UPDATEs don't trigger `ShopAutoBuildIndex` — dashboard tiles lag until the index rebuilds.
+5. Where rehearsals place orders or the story tells dates relative to today, run the demo's rehearsal
+   reset and story-dates script after the RESET, and require `RESET OK` and a story-dates `-Check` exit 0
+   ([`dw-demo-base`](../../dw-demo-base/SKILL.md) canonical flow steps 5 and 6,
+   [`pre-demo-check.md`](../../dw-demo-base/references/pre-demo-check.md) §3).
 
 Definition of done for the reset is a **rendered** read, not a SQL read: fetch the PDP of a product the
 RESET touched and assert the pre-state value is on the page.

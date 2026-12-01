@@ -59,10 +59,7 @@ The framework supports three approaches, distinguished by *when* the data moves:
    the displayed value is always current.
 
 The same activity shape (source provider + destination provider + field mapping) underlies all three;
-only the trigger differs — manual, scheduled, or per-request. In the DW docs' terms, an
-**integration provider** is "a piece of software for moving data between Dynamicweb and an external
-data source, like an XML file, a CSV file or an SQL database", and an activity requires two of them:
-a source provider matching the data source and a destination provider matching the data destination.
+only the trigger differs: manual, scheduled, or per-request.
 
 ## Admin: Creating and Running Activities
 
@@ -119,9 +116,12 @@ through MCP tools instead.
   **Conditionals** filter rows. Manage with `get_integration_activity_mappings` /
   `save_integration_activity_mapping`.
 - **Endpoints** — authenticated remote requests (OAuth S2S, Basic, Bearer, ...), grouped in
-  collections that can share authentication. The OData provider references an endpoint by id.
-  Manage with `get_integration_endpoints` / `save_integration_endpoint`, verify with
-  `test_integration_endpoint`.
+  collections. The OData provider references an endpoint by id. Manage with
+  `get_integration_endpoints` / `save_integration_endpoint`, verify with
+  `test_integration_endpoint`. **Inline authentication on `save_integration_endpoint` lands on
+  that one endpoint**; no MCP tool writes a collection's [dw 10.30.8], so siblings saved without
+  it answer 401. Endpoints without their own fall back to the collection's: pass it on every save
+  or set it on the collection (Integration > Endpoints), and test every endpoint.
 - **Runs & logs** — `run_integration_activity` QUEUES a run (asynchronous — a queued result is
   not a completed run). Poll `get_integration_activity_status`; verify the outcome in
   `get_integration_activity_logs`. Row counts appear only as log text.
@@ -201,7 +201,6 @@ through MCP tools instead.
 - **`get_scheduled_tasks` lists no sub-tasks** [dw 10.29.6 · mcp 0.6.0-BETA], so a schedule
   bound to an activity inside a task group does not appear in its answer. See
   [dw-extend-scheduled-tasks](../dw-extend-scheduled-tasks) for reading the full task tree.
-- Never claim a run succeeded from a queued result: the log is the evidence.
 - `deleteRowsMissingFromSource` and "remove missing" options are destructive — enable only
   when the source is the complete truth for that table.
 - After a product import, storefront lists driven by index queries show new products only
@@ -209,12 +208,11 @@ through MCP tools instead.
   [dw-search-indexing](../dw-search-indexing)) before blaming the import.
 - Do not guess provider parameter names or table/column names — read them with the provider
   tools; the save tools reject unknown names and list valid candidates.
-- If `get_integration_provider_schema` comes back with zero tables for an *existing*
-  activity's file-based source (CSV/XML/Excel) right after uploading or replacing that source
-  file, don't conclude the schema is unreadable: call it with the activity id (not a
-  reconstructed provider-type-name + parameters guess, which is exactly where the Excel path
-  pitfall above bites) and retry once. `save_integration_activity_mapping` reads the same live
-  schema at save time and can succeed even when a prior schema read looked empty.
+- `get_integration_provider_schema` with zero tables for an *existing* activity's file source
+  (CSV/XML/Excel) right after the file was uploaded or replaced is not an unreadable schema: call
+  it with the activity id (not a reconstructed provider guess, where the Excel path pitfall bites)
+  and retry once. `save_integration_activity_mapping` reads the live schema at save time and can
+  succeed after an empty-looking read.
 
 ## Built-in Source/Destination Providers
 
@@ -314,7 +312,9 @@ that writes product fields leaves the `ProductService` read-through cache stale 
 clearing enabled — the flush verb and the exact storage type name are in
 [references/provider-behaviour.md](references/provider-behaviour.md#ecomprovider-as-a-destination).
 Prices are the same: a job that updates `EcomPrices` leaves the storefront on the old amount until
-the application recycles [dw 10.28.11].
+the application recycles [dw 10.28.11]. Stock clears in the job when its Cache tab names the stock
+service classes, not `*CacheStorage` types
+([provider-behaviour.md](references/provider-behaviour.md#ecomprovider-as-a-destination)).
 
 **Job files are served anonymously.** `.xml` is not on the static-file blocklist, so a job file and
 anything in it — including a SQL-auth connection string — answers an anonymous HTTP GET. Use

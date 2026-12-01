@@ -14,7 +14,7 @@ it, that it is **local installs only**, and the cache flush or host restart it o
 
 - [Priced demo orders: place them through the storefront checkout](#priced-demo-orders-place-them-through-the-storefront-checkout)
 - [Repairing stored totals after an MCP line write](#repairing-stored-totals-after-an-mcp-line-write)
-- [Backdating an order: SQL keyed on the minted id, written last, then a recycle](#backdating-an-order-sql-keyed-on-the-minted-id-written-last-then-a-recycle)
+- [Backdating an order: SQL keyed on the minted id, written last, then the OrderService flush](#backdating-an-order-sql-keyed-on-the-minted-id-written-last-then-the-orderservice-flush)
 - [Reverting a test order placed from a seeded cart](#reverting-a-test-order-placed-from-a-seeded-cart)
 - [Building an order-state ladder](#building-an-order-state-ladder)
 - [A deleted state's id is re-issued, and its transition rows survive](#a-deleted-states-id-is-re-issued-and-its-transition-rows-survive)
@@ -98,7 +98,7 @@ the same install carries it, by comparing one.
   flush" (below), and nothing may re-save the order afterwards. Read the totals back with
   `get_orders_by_ids`.
 
-## Backdating an order: SQL keyed on the minted id, written last, then a recycle
+## Backdating an order: SQL keyed on the minted id, written last, then the OrderService flush
 
 No MCP tool writes `OrderDate`: `update_orders` has no date member [mcp 0.4.4]. No Management API verb
 sets a creation timestamp either: `OrderSave` mints its own id and stamps the current time over any date
@@ -113,16 +113,20 @@ it is sent. Spreading demo orders over a date range is therefore SQL, keyed on t
 UPDATE EcomOrders SET OrderDate = '<yyyy-mm-ddThh:mm:ss>' WHERE OrderId = '<minted order id>';
 ```
 
-- **Why the higher surfaces do not cover it**: no tool and no verb carries a writable order date.
+- **Why the higher surfaces do not cover it**: no tool and no verb carries a writable order date
+  (`OrderCompletedDate` included).
 - **Local installs only**: on a hosted install the orders keep their placement time.
-- **The debt it owes**: an **application-pool recycle**. Measured [dw 10.28.10]: after the update, the
-  customer center's order list kept showing the placement times until the recycle, because the order
-  service holds order objects in process. The admin grids and a Management API order read turn over on
-  their own within minutes; the storefront list did not. An `OrderService` `CacheInformationRefresh` is
-  the lighter flush the general SQL sequence uses, but it was not the measured fix here.
+- **The debt it owes**: a Management API `CacheInformationRefresh` of
+  `Dynamicweb.Ecommerce.Orders.OrderService` right after the update, because the order service holds
+  order objects in process. Measured [dw 10.30.8]: with the flush and no recycle, the customer center's
+  order list and detail and MCP `get_orders_by_ids` showed the new date at once; without the flush, a
+  later MCP order field write saved the cached values back over SQL-written columns. On [dw 10.28.10]
+  the flush did not refresh the storefront list and an application-pool recycle did: recycle only where
+  the read-back below still shows the old date after the flush.
 
-Sequence: every API write first, the date update last, then the recycle, and nothing re-saves the orders
-afterwards. Verify on the buyer's order list in the customer center, not on the row.
+Sequence: every API write first, the date update last, then the flush, and nothing re-saves the orders
+afterwards. Verify with `get_orders_by_ids` and on the buyer's order list in the customer center, not on
+the row.
 
 ## Reverting a test order placed from a seeded cart
 

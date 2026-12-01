@@ -7,6 +7,7 @@
 ## Contents
 
 - [What the foundational skill owns](#what-the-foundational-skill-owns)
+- [What `create_language_version` leaves undone](#what-create_language_version-leaves-undone)
 - [SECURITY — an AreaCopy publishes every protected page in the new layer](#security--an-areacopy-publishes-every-protected-page-in-the-new-layer)
 - [Normalise page shortcuts BEFORE the copy — a leading slash defeats the link remapper](#normalise-page-shortcuts-before-the-copy--a-leading-slash-defeats-the-link-remapper)
 - [Localised ecom URLs need BOTH settings on the layer's shop page](#localised-ecom-urls-need-both-settings-on-the-layers-shop-page)
@@ -37,6 +38,21 @@ foundational skill — staged in
 - The three-layer translation cascade (`Translations.xml` / per-clone Item `Title` fields / DB content),
   the `LocalizeLink` nav-tree patch, culture-coded friendly-URL prefixes, the `PageShortCut` 404 cruft,
   the non-ASCII `.sql` encoding pitfall, and the common gotchas.
+
+## What `create_language_version` leaves undone
+
+The copy and MCP `add_products_to_language` report success and leave these gaps. SKILL.md "Step L"
+runs the fixes in order; this table is the evidence and the how [dw 10.30.8 · swift 2.5.0].
+
+| You observe on the new language | Cause | Fix, and the assert |
+|---|---|---|
+| A protected page (customer center) answers 200 to an anonymous visitor; a buyer sees the account-admin section | `UnifiedPermission` rows are keyed by entity id and not copied: master page with rows, layer copy with zero | Mirror per [SECURITY](#security--an-areacopy-publishes-every-protected-page-in-the-new-layer). Measured: the anonymous customer center went from 200 to 302 after the copy |
+| The product group menu links into the other language's shop URLs | `Page.PageNavigationProductPage` is copied unchanged: the copy still says `Default.aspx?Id=<source shop page>` | Set it to the page's own id on every layer page with `PageNavigation_UseEcomGroups = 1`, then recycle ([both settings](#localised-ecom-urls-need-both-settings-on-the-layers-shop-page)). Assert: no href on the layer's home page starts with another language's prefix |
+| The shop page lists no products; product rows in the language have an empty number | `add_products_to_language` creates rows with price 0 and no number, stock or image columns, and no `EcomDetails` or `EcomProductCategoryFieldValue` rows for the language | Copy those columns and rows from the default-language rows, then rebuild the product index. The measured copy was SQL (local installs only); whether `update_products` with the language id writes these columns was not measured. Assert: zero rows in the language with an empty `ProductNumber`; the shop page lists products with prices and pictures |
+| Shipping or payment names in the source language, or methods missing at checkout | Methods need a translation row per language and a relation to the new country | After the ecom language binding, MCP `save_shipping_method_translation` and `save_payment_method_translation` per method. Assert: checkout on the layer lists every method by its translated name |
+| Swift labels stay English | The shipped `Translations.xml` carries da-DK (2,223 keys), en-GB, en-US, nb-NO and nl-NL (1,351 of 2,251 keys); no fr-FR, sv-SE or de-CH [swift 2.5.0] | Add the culture's rows for the keys the demo pages render ([editing rules](#translationsxml-keys-are-case-sensitive--and-the-shipped-file-carries-case-variant-pairs)). Assert: a fetched product page shows the translated add-to-cart label |
+| `/<culture>/home` answers 404 | Layer pages take their URL from the translated page name (the home page answered at `/da-dk/forside`) | Read the layer's URLs from its pages; never compose them from the master's |
+| Swift Preferences shows the culture's country as delivery country (en-US gives United States on a site that sells to the UK), and the language option reads `<website name> (en-US)` | An area with an empty `ecomCountryCode` takes the country from its culture's region; the option prints `Area.DisplayName`, which appends the culture code | Set `ecomCountryCode` with `save_areas` whenever the selling country differs from the culture's region. Assert: every active area has a non-empty `ecomCountryCode`, and the panel shows that country to an anonymous visitor. A native language name in the option (the culture's `Parent.NativeName`) needs a copy of the Preferences template |
 
 ## SECURITY — an AreaCopy publishes every protected page in the new layer
 
@@ -92,8 +108,10 @@ extracting the shortcut targets on the layer and asserting every one resolves to
 settings, and setting either alone leaves the leak.** They are:
 
 - `GroupMetaPrimaryPage` on the group (typically **empty** after the copy), and
-- `Page.PageNavigationProductPage` on the layer's shop page (typically still pointing at the **master's**
-  shop page id).
+- `Page.PageNavigationProductPage` on the layer's shop page (still pointing at the **master's** shop page
+  id: `create_language_version` copies the column unchanged). The group navigation builds its links from
+  it, so set it to the page's own id on every layer page with `PageNavigation_UseEcomGroups = 1`, and
+  recycle.
 
 Set both, per layer. Measured on one build: cross-language link leaks went 30/48 → 4/48 once both were in
 place, with the localised paths (`/<lang>/<localised-shop-slug>/…`) serving 200 with local links. Assert it
