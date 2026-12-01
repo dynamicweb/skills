@@ -3,6 +3,12 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.5]
+
+- `dw-integration-framework`: inline authentication on `save_integration_endpoint` lands on that one endpoint and no tool writes a collection's authentication; the SQL route is in `dw-data-access` `recipes-integration.md`.
+- `dw-integration-framework`, `provider-behaviour.md` and `job-file-format.md`: an activity that writes stock leaves the storefront on the old figure until the job's `serviceCacheSettings` names the two stock service classes; the `*CacheStorage` names make the job fail after its rows are written.
+- `dw-demo-erp`: a fourth flavor, `references/api-layer-mock.md`, for showing the platform running on a customer's own APIs.
+
 ## [6.13.4]
 
 - `dw-commerce-orders` and `dw-demo-swift`: `updateorderlines` skips a posted quantity of 0, so a cart line is removed through its own delete link; the text that said to zero the line is corrected.
