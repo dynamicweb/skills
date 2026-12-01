@@ -3,6 +3,10 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.10]
+
+- `dw-demo-base`: the customisations ledger template has two tables, `## Code` and `## Template, translation and configuration changes (not code)`. Only rows of the Code table count as custom code; the audit recipe in `customisations.md` stops counting at the second heading, so a dated row for a template copy no longer reads as a custom code file.
+
 ## [6.13.9]
 
 - `dw-demo-swift`, `re-skin.md` and `styles-assets.md`: brand CSS goes in the theme's `Custom/brand.css` and `CustomHeadInclude` stays on `DefaultHeadInclude.cshtml`; the text that said to point the field at a customer head include is corrected, because that unloads the theme sheet. A recoloured inline logo SVG gets its own class names.
