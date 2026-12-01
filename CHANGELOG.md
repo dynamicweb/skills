@@ -3,6 +3,12 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.8]
+
+- `dw-demo-swift`: `Merge-DwLayerManifests.ps1` checks the files a manifest names against everything the composed layers stage, per mode, instead of per layer, so an edition whose feature layers name pages another layer ships composes; new Pester tests.
+- `dw-demo-base`: `Invoke-DwDemoMcp.ps1` prints the server's response text when a call fails.
+- Traps: scheduled tasks that stop after a pool recycle (`dw-extend-scheduled-tasks`), the recycle after adding a user to an account before a CSR can impersonate (`dw-demo-swift`, `customer-center.md`), reinstalling the same add-in version (`dw-setup-cli`), list screen headers and search (`dw-extend-admin-ui`), and the en-DK culture crash (`dw-content-modelling`).
+
 ## [6.13.7]
 
 - `dw-demo-swift`: a new numbered section, Step L, for what follows `create_language_version`: ecom language binding, page permissions copied onto each layer copy, the product page per layer, product columns, method translations and Swift labels, each with an assert. The permission and product-page facts were already in `language-layers.md` and were missed on fresh builds.
