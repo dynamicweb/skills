@@ -63,7 +63,7 @@ Inherited principle from [`../dw-demo-base/SKILL.md` "Demo philosophy"](../dw-de
 
 - **Logins: floor of 2 (one buyer + one CSR).** The buyer is the demo's protagonist; the CSR exists so impersonation / sales-on-behalf has somewhere to land via the stock CSR section (see "Always-on rule: stock CSR section" above). Do NOT scaffold a roster of buyer personas, secondary admins, "test user 1/2/3", or per-role accounts the storyline doesn't visit — every extra login is a row the customer scans on the demo cheat-sheet page that buys nothing. If the customer's pitch genuinely needs a third persona (e.g. an approver in a multi-step approval flow), add it deliberately and log it in `CUSTOMISATIONS.md` rationale-style; otherwise stop at 2.
 - **Customer-center sections: storyline-driven, not platform-tour.** The stock Swift 2.2 sections under `Customer center/CSR/{Orders, Accounts, Carts, Users}` already exist after the baseline deserialize — pick the one or two the storyline actually lands on (typically Orders + one of Accounts/Carts/Users to make the impersonation flow concrete), don't tour all four. Same rule for the Account-side sections.
-- **Paragraph types + page presets: as the storyline demands.** Don't pre-scaffold every paragraph type the Swift design package ships. Add a paragraph type the first time the storyline needs it; resist the "while I'm here" temptation. The cheat-sheet recipe ([references/cheat-sheet.md](references/cheat-sheet.md)) is the pattern — clone, edit content, move on.
+- **Paragraph types + page presets: as the storyline demands.** Don't pre-scaffold every paragraph type the Swift design package ships. Add a paragraph type the first time the storyline needs it. The cheat-sheet recipe ([references/cheat-sheet.md](references/cheat-sheet.md)) is the pattern — clone, edit content, move on.
 - **Product catalogue: deep AND wide — exception case.** Rich product data is welcome on the storefront. PIM owns the modelling depth; Swift just renders it. See `dw-demo-pim` for the modelling recipes.
 
 The demo cheat-sheet page is your reality-check: if its login table or "key URLs" list doesn't fit on one side-screen at presenter zoom, the demo has gone wide.
@@ -89,6 +89,7 @@ Each row is a trap a build rediscovered by trial although the owning reference a
 | The first Replace dry run counts fewer entries than the staged predicates | Manifests clobbered by a per-layer copy. [deserialize-flow.md](references/deserialize-flow.md) §3 |
 | Deserialize fails `Invalid column name` / `Invalid object name 'ItemType_*'` | Item-type XMLs staged onto a running host: restart. deserialize-flow.md §3 step 3 |
 | `/` or `Default.aspx?ID=<new page>` renders the old area; culture, shop name or default language reverted | deserialize-flow.md §7: deactivate the superseded area; rebind the locale |
+| B2C demo: every price reads "Sign in for price" signed out | The storefront surface's area ships `AnonymousUsers` = `cart-price` (B2B). Clear it on `Swift-v2_Master` with `set_item_field_values`; check a signed-out listing shows a price per row. [customer-center.md](references/customer-center.md) "Stock Swift renders NOTHING" |
 
 ## Where to find things
 

@@ -14,6 +14,7 @@
 - [Rule 3 — a term-grep cannot find placeholder data containing none of your terms](#rule-3--a-term-grep-cannot-find-placeholder-data-containing-none-of-your-terms)
 - [Rule 4 — assert a PREDICATE over the table, and re-run it AFTER the closeout gate](#rule-4--assert-a-predicate-over-the-table-and-re-run-it-after-the-closeout-gate)
 - [The sweep, end to end](#the-sweep-end-to-end)
+- [Removing an inherited area from a cloned host](#removing-an-inherited-area-from-a-cloned-host)
 - [Cross-references](#cross-references)
 
 ## The four rules, stated once
@@ -188,6 +189,45 @@ than retyping the census queries. Steps 2, 3, and 5 remain yours:
 harnesses, generators, seeders and secret stores that will *re-publish* it on their next run. See
 [`../../dw-demo-swift/references/customer-center.md`](../../dw-demo-swift/references/customer-center.md)
 "Renaming a persona is a sweep, not a user edit".
+
+## Removing an inherited area from a cloned host
+
+A clone can carry a whole second website (area) of the source customer. Removing it is not a delete of
+its pages: **item rows and cross-area shortcuts are not part of the area.** A `Page` row reaches its
+content through `PageItemType` + `PageItemId` into `ItemType_<type>` tables, and deleting the page
+leaves that item row behind (measured: 71 pages left 67 orphaned item rows, one holding an external
+link to the source brand); a page in a kept area whose `PageShortCut` points into the removed area
+leaves a dangling menu entry. The order below is the one measured on a local cloned host by SQL
+[dw 10.31 · swift 2.5]. **Local installs only**; whether a Management API area delete removes item
+rows and repoints shortcuts was not measured, so run checks 2 and 5 whichever surface deletes. Like every
+SQL write it owes a host restart afterwards ([`cache-invalidation.md`](../../dw-data-access/references/cache-invalidation.md)).
+
+1. **Back up the database.** *Check:* the backup file exists and restores to a scratch name.
+2. **Find shortcuts from kept areas into the area**, and repoint or stop each one before any delete.
+   *Check:* the dry run returns 0 rows after the fix.
+
+   ```sql
+   -- local installs only: PageShortCut is on no MCP model and no verb
+   SELECT k.PageID, k.PageShortCut FROM Page k
+   CROSS APPLY (SELECT SUBSTRING(k.PageShortCut, CHARINDEX('?ID=', k.PageShortCut) + 4, 20) + 'x' AS rest) r
+   WHERE k.PageAreaID <> @AreaId
+     AND k.PageShortCut LIKE '%?ID=%'
+     AND TRY_CAST(LEFT(r.rest, PATINDEX('%[^0-9]%', r.rest) - 1) AS int)
+         IN (SELECT PageID FROM Page WHERE PageAreaID = @AreaId);
+   ```
+3. **Count, then delete, in this order:** the `ItemType_<PageItemType>` rows by `PageItemId`, the
+   paragraphs' item rows by `ParagraphItemType` + `ParagraphItemId`, the paragraphs, the grid rows,
+   the page permissions, the pages, the area permission, the area. Record each count from a dry run
+   before the delete. *Check:* each delete removes exactly its dry-run count.
+4. **Before dropping inherited staging tables** (an ERP set from the source customer), prove nothing
+   uses them: `sys.sql_expression_dependencies`, every scheduled task's settings and last and next
+   run, and the strings of the add-in assemblies. *Check:* no view, procedure or enabled task names
+   a table you drop.
+5. **Re-run the whole-database string sweep** (the end-to-end sweep above) for the source brand and
+   classify what is left. *Check:* no `Page.PageShortCut` resolves to a missing `PageID`; no row in an
+   `ItemType_` table of a page or paragraph item type is absent from `Page.PageItemId` and
+   `Paragraph.ParagraphItemId` for that type; the brand remains only in tracking, command-log and
+   general-log rows.
 
 ## Cross-references
 
