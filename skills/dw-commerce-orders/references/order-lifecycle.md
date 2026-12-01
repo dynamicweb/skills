@@ -284,6 +284,10 @@ source order. `InvoiceSave` wraps all of that.
 - **The Ledgers grid's `Number` column shows the ledger ORDER id, not the invoice number** — the invoice
   number appears only in `InvoiceList` and on the detail view. Reconcile the two keys through `InvoiceList`
   (see the id rule above).
+- **A payment counts toward an invoice only when its consolidated payment is complete.** A row written by
+  MCP `save_consolidated_payments` read back with `ConsolidatedOrderPaymentIsComplete = 0`, and the
+  invoice's paid amount stayed 0.00; with the flag at 1 and a recycle, the part-paid invoice showed its
+  paid amount and balance [dw 10.30.8 · swift 2.5.0]. Assert a paid amount above zero on a part-paid invoice.
 - **Any recent-orders harvest on a site with ledger rows needs `ISNULL(OrderIsLedgerEntry,0)=0`** — otherwise
   it counts invoices as orders. This bites sibling scripts (award/report/dashboard passes) that were written
   before invoices existed on the install.

@@ -29,7 +29,7 @@ states, order totals, order dates and a test order placed from a seeded cart:
 - [The v2 discount engine needs a global-settings activation](#the-v2-discount-engine-needs-a-global-settings-activation)
 - [The method save models carry the fees the MCP tools do not](#the-method-save-models-carry-the-fees-the-mcp-tools-do-not)
 - [`ShippingSave` takes two fee sources, and the flat-rate recipe](#shippingsave-takes-two-fee-sources-and-the-flat-rate-recipe)
-- [Writing `EcomValidation*` rows by hand](#writing-ecomvalidation-rows-by-hand)
+- [Writing `EcomValidation*` rows](#writing-ecomvalidation-rows)
 - [Order-LINE fields need no storage column — but they need a relation row](#order-line-fields-need-no-storage-column--but-they-need-a-relation-row)
 - [The zero-value "add a card" journey needs one global setting](#the-zero-value-add-a-card-journey-needs-one-global-setting)
 - [Country verb parameter names](#country-verb-parameter-names)
@@ -331,11 +331,25 @@ POST /admin/api/ShippingSave
 `matrix` (2). Anything else throws inside the invocation and surfaces as a bare
 `HTTP 500 "Exception has been thrown by the target of an invocation"` with no field name.
 
-## Writing `EcomValidation*` rows by hand
+## Writing `EcomValidation*` rows
 
-There is no admin UI for validation groups and no MCP tool or Management API verb reaches these
-three tables at all, so the rows are written directly. **Local installs only**: a hosted install has no write path for these
-rows, so an online build asks the user. The cart app picks the rows up on the next request with no flush, but a paragraph-settings change alongside it owes
+There is no admin UI for validation groups and no MCP tool reaches the three tables. The Management
+API (`/admin/api/<Command>`, bearer key) serves Settings commands for all three, measured for
+updates of existing rows only [dw 10.30.8]:
+
+| Surface | Command | Writes | Measured |
+|---|---|---|---|
+| Management API | `ValidationById`, then `ValidationSave` with the model read back and changed | the validation; `fieldTypeAndName` is `<FieldType>_<SystemName>`, e.g. `CustomOrderField_<name>` | existing row: `status ok`, `EcomValidations.ValidationFieldName` changed, the checkout validated against the new field at once |
+| Management API | `ValidationRuleById`, then `ValidationRuleSave` | the rule's `parameters` | existing row: `status ok`, `ValidationRuleParameters` changed |
+| Management API | `ValidationGroupSave`, `ValidationRuleNew`, `ValidationRules`, the three `*Delete` commands | groups, new rules, deletes | the commands exist; not run |
+| SQL | the `INSERT` block below | a new group, validation and rule | local installs only |
+
+**Open question:** whether `ValidationGroupSave`, `ValidationSave` and `ValidationRuleSave` create
+new rows, and with which model shape for a row that does not exist yet, is not measured. Until it
+is, a new group is written with SQL. Read every Management API write back in SQL.
+
+The SQL path writes the rows directly. **Local installs only**: a hosted install has no write path
+for new rows, so an online build asks the user. The cart app picks the rows up on the next request with no flush, but a paragraph-settings change alongside it owes
 the usual paragraph cache turnover. `ValidationFieldType` takes the C# **enum member NAME** as a
 string (`CustomOrderField`, `StandardOrderField`, `OrderLineField`), `ValidationRuleType` the
 **fully-qualified** rule class name, and every `*AutoId` column is `IDENTITY` — never supply one.

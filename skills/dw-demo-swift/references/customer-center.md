@@ -529,11 +529,13 @@ Two Swift shapes break naive cart automation, and both make a perfectly healthy 
   rendered height (> 10px) inside `[data-dw-itemtype="swift-v2_productaddtocart"]`**, never by `type=submit` or
   `name=cartcmd`. (The hidden inputs alongside it carry `cartcmd=add`, `ProductId`, `Quantity`.)
 - **The cart page has no per-line delete control** — lines are `div`s, not table rows, so "find the row, click
-  its delete button" finds nothing. Removal goes through the page's single `cartcmd=updateorderlines` form:
-  set `QuantityOrderLine<OrderLineId>` to `0` and submit.
+  its delete button" finds nothing. Remove a line through its own delete link
+  (`Ecom:Order:OrderLine.DeleteLink`, a GET). Setting `QuantityOrderLine<OrderLineId>` to `0` on the page's
+  `cartcmd=updateorderlines` form removes nothing: the command skips a posted `0` or empty quantity, and the
+  line comes back at its old quantity on reload [dw 10.30.8 · swift 2.5.0].
 - **A probe that adds to a live demo cart must restore it.** A working smoke test otherwise pollutes a cart a
   prospect may be shown minutes later. Assert the cart count increments by exactly 1 after clicking the visible
-  button, then zero the affected order line and assert the count returns to its starting value; exit non-zero if
+  button, then remove the affected order line through its delete link and assert the count returns to its starting value; exit non-zero if
   either leg fails. Retry the cart navigation — it can `ERR_ABORT` while a mini-cart POST redirect is in flight.
 
 ### Driving the cart from curl: the User-Agent gate and the cache-safe reset
