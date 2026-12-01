@@ -183,10 +183,19 @@ The recipe:
    price recipe in [`dw-data-access`](../../dw-data-access/SKILL.md) when the installed MCP schema
    omits the informative flag: `PriceIsInformative = 0` carrying
    the contract/NET amount, and `PriceIsInformative = 1` carrying the list/MSRP amount.
-3. **The audience that sees list pricing is configured by having NO price rows**, not by a rule.
-4. Switch `ShowInformativePrice` on for the PDP and PLP price paragraphs — a shipped item field
+3. **On a product with variants, write every scoped row (group, account or customer number) on the
+   variant rows only, never on the master.** A row with no variant id matches every variant and the
+   lowest matching row wins ([`catalog-publishing.md`](../../dw-commerce-catalog/references/catalog-publishing.md)
+   §2.13), so one master row
+   priced from the smallest size undercuts every bigger size for that audience while anonymous visitors
+   still see correct list prices. Measured: an account saw the smallest size's price on all three sizes
+   until the master rows were deleted [dw 10.30.8 · swift 2.5]. Assert with a census: for every variant
+   master, `get_prices_by_product_id` returns no row that carries a scope member without a `variantId`;
+   then, signed in as the audience, the largest variant renders a higher price than the smallest.
+4. **The audience that sees list pricing is configured by having NO price rows**, not by a rule.
+5. Switch `ShowInformativePrice` on for the PDP and PLP price paragraphs — a shipped item field
    that the baseline leaves off.
-5. Wording only ("Your dealer NET" rather than "RRP") rides an alternate paragraph template
+6. Wording only ("Your dealer NET" rather than "RRP") rides an alternate paragraph template
    selected per paragraph through `Paragraph.ParagraphTemplate`, so the stock template stays
    byte-untouched.
 
