@@ -372,6 +372,11 @@ verified by SQL row counts on one 10.28.4 host:
   language to `names`,** or the existing name is dropped. Assert the prior-language rows still exist
   afterwards.
 - The category-field label has no MCP tool. Out of product: [`recipes-pim.md`](../../dw-data-access/references/recipes-pim.md) "Category-field label translations: `ProductCategoryFieldTranslationSave`".
+- A **global** product field's label per language has no MCP tool either: `set_option_translations`
+  covers list options only. A written label shows on the storefront only after an app-pool recycle
+  [dw 10.30.8]. Out of product:
+  [`recipes-pim.md`](../../dw-data-access/references/recipes-pim.md) "Global product-field label
+  translations: `EcomProductFieldTranslation`".
 - This covers the CHROME. Per-product field VALUES on a non-master language layer are a separate
   question, governed by `EcomProductField` flags (see the section above).
 
