@@ -37,7 +37,8 @@
                                prints the tool's result as JSON.
 
     Exit 0 = done, 1 = the tool answered with an error (its own message is on
-    stderr), 2 = usage or connection error.
+    stderr: the error text, else its structuredContent, and for a failed HTTP
+    request the response body the server sent), 2 = usage or connection error.
 
 .PARAMETER BaseUrl
     Site base URL. Without it the connection comes from .mcp.json.
@@ -245,6 +246,10 @@ function ConvertFrom-DwToolResult {
             ForEach-Object { "$($_.text)" }) -join "`n"
     }
     if ($Result -and $Result.PSObject.Properties['isError'] -and $Result.isError) {
+        # A tool that puts its error in structuredContent and no text still says why.
+        if (-not $text -and $Result.PSObject.Properties['structuredContent'] -and $null -ne $Result.structuredContent) {
+            $text = $Result.structuredContent | ConvertTo-Json -Depth 20 -Compress
+        }
         throw [System.InvalidOperationException]::new($(if ($text) { $text } else { 'the tool reported an error with no message' }))
     }
     if ($Result -and $Result.PSObject.Properties['structuredContent'] -and $null -ne $Result.structuredContent) {
@@ -261,6 +266,21 @@ function Hide-DwSecret {
     param([string]$Text, [string]$Secret)
     if (-not $Text -or -not $Secret) { return $Text }
     $Text.Replace($Secret, '****')
+}
+
+# The text of a failed call. An HTTP error from the endpoint carries the server's own
+# words in the response body (ErrorDetails), not in the exception message, which only
+# names the status code; both are returned, the body cut at $MaxBodyChars so an HTML
+# error page cannot flood the console, and the token masked.
+function Get-DwCallErrorText {
+    param($ErrorRecord, [string]$Secret, [int]$MaxBodyChars = 4000)
+    $msg = "$($ErrorRecord.Exception.Message)"
+    $body = if ($ErrorRecord.ErrorDetails) { "$($ErrorRecord.ErrorDetails.Message)".Trim() } else { '' }
+    if ($body -and -not $msg.Contains($body)) {
+        if ($body.Length -gt $MaxBodyChars) { $body = $body.Substring(0, $MaxBodyChars) + ' [cut]' }
+        $msg = "$msg`nResponse body: $body"
+    }
+    Hide-DwSecret $msg $Secret
 }
 
 function Invoke-Main {
@@ -305,7 +325,7 @@ function Invoke-Main {
         exit 0
     }
     catch {
-        [Console]::Error.WriteLine("Invoke-DwDemoMcp: $(Hide-DwSecret "$($_.Exception.Message)" $token)")
+        [Console]::Error.WriteLine("Invoke-DwDemoMcp: $(Get-DwCallErrorText $_ $token)")
         exit 1
     }
 }

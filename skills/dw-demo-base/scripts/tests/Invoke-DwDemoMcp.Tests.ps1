@@ -196,6 +196,37 @@ Describe 'ConvertFrom-DwToolResult' {
         { ConvertFrom-DwToolResult $r } | Should -Throw 'Page 9 not found'
         { ConvertFrom-DwToolResult ([pscustomobject]@{ isError = $true }) } | Should -Throw '*no message*'
     }
+    It 'throws the structuredContent on isError when there is no text' {
+        $r = [pscustomobject]@{ isError = $true; content = @(); structuredContent = [pscustomobject]@{ message = 'groupId is required' } }
+        { ConvertFrom-DwToolResult $r } | Should -Throw '*groupId is required*'
+    }
+}
+
+Describe 'Get-DwCallErrorText' {
+    BeforeAll {
+        function New-CallError([string]$Message, [string]$Body) {
+            $er = [System.Management.Automation.ErrorRecord]::new([System.Exception]::new($Message), 'test', 'NotSpecified', $null)
+            if ($Body) { $er.ErrorDetails = [System.Management.Automation.ErrorDetails]::new($Body) }
+            $er
+        }
+    }
+    It 'adds the response body an HTTP error carries to the status line' {
+        $er = New-CallError 'Response status code does not indicate success: 400 (Bad Request).' '{"error":"backgroundColor must be a string"}'
+        $t = Get-DwCallErrorText $er $null
+        $t | Should -Match '400 \(Bad Request\)'
+        $t | Should -Match 'Response body: \{"error":"backgroundColor must be a string"\}'
+    }
+    It 'keeps a plain tool message as it is, and cuts a long body' {
+        Get-DwCallErrorText (New-CallError 'Page 9 not found' $null) $null | Should -Be 'Page 9 not found'
+        $t = Get-DwCallErrorText (New-CallError '500' ('x' * 50)) $null -MaxBodyChars 10
+        $t | Should -Match 'x{10} \[cut\]$'
+    }
+    It 'masks the token in the message and in the body' {
+        $er = New-CallError "401 for $($script:DummyKey)" "bad key $($script:DummyKey)"
+        $t = Get-DwCallErrorText $er $script:DummyKey
+        $t | Should -Not -Match $script:DummyKey
+        $t | Should -Match 'bad key \*\*\*\*'
+    }
 }
 
 Describe 'Hide-DwSecret' {
