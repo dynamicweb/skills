@@ -3,6 +3,12 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.7]
+
+- `dw-demo-swift`: a new numbered section, Step L, for what follows `create_language_version`: ecom language binding, page permissions copied onto each layer copy, the product page per layer, product columns, method translations and Swift labels, each with an assert. The permission and product-page facts were already in `language-layers.md` and were missed on fresh builds.
+- `dw-demo-swift`, `language-layers.md`: one table of what `create_language_version` leaves undone, including the country an area without an ecommerce country takes from its culture.
+- `dw-pim-localization`, `translation-mechanics.md`: the language-independent product columns a new language row starts empty on. `dw-demo-base`, `branded-demo-paths.md`: the empty product list is no longer blamed on `SkipProductTranslations`.
+
 ## [6.13.6]
 
 - `dw-data-access`, `recipes-commerce-orders.md`: a backdated order date shows after the `OrderService` flush on 10.30.x; the recycle stays only where the flush has no effect. The same correction in `cache-invalidation.md`, `order-lifecycle.md` and `tool-surface-gaps.md`.
