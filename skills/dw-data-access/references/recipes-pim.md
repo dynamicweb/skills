@@ -25,6 +25,7 @@ it is **local installs only**, and the cache flush or host restart it owes.
 - [Seeding standard-field `EcomProductField` rows for per-language editing](#seeding-standard-field-ecomproductfield-rows-for-per-language-editing)
 - [Minting a catalogue-group language row: the `EcomGroups` clone](#minting-a-catalogue-group-language-row-the-ecomgroups-clone)
 - [Category-field label translations: `ProductCategoryFieldTranslationSave`](#category-field-label-translations-productcategoryfieldtranslationsave)
+- [Global product-field label translations: `EcomProductFieldTranslation`](#global-product-field-label-translations-ecomproductfieldtranslation)
 - [Re-applying per-variant `ProductNumber` suffixes](#re-applying-per-variant-productnumber-suffixes)
 - [Reading a Range field value back: `ProductById`](#reading-a-range-field-value-back-productbyid)
 - [Creating a Dynamic Workspace: `DynamicStructureSave` then `DynamicStructureLevelSave`](#creating-a-dynamic-workspace-dynamicstructuresave-then-dynamicstructurelevelsave)
@@ -393,6 +394,23 @@ POST /Admin/Api/ProductCategoryFieldTranslationSave
 `{SystemName:…}` and `{Id:…}` all answer `400 "FieldId: The value is required"`, and sending both `Model`
 and `model` keys answers 500 "An item with the same key has already been added. Key: model". No cache
 debt was observed; verify on the row count.
+
+## Global product-field label translations: `EcomProductFieldTranslation`
+
+A global product field (not a category field) keeps its per-language label in
+`EcomProductFieldTranslation`. No MCP tool writes it: `set_option_translations` covers list options
+only, and no Management API verb for it was measured. **Surface: SQL, local installs only**; a
+hosted install has no measured route.
+
+```sql
+-- one row per field and language; check for an existing row first and UPDATE it instead
+INSERT INTO EcomProductFieldTranslation (FieldID, LanguageID, Name)
+VALUES ('<EcomProductField FieldId>', '<languageId>', '<label>');
+```
+
+The label shows on the storefront only after an **app-pool recycle**; before it the page keeps the
+default-language label [dw 10.30.8]. Verify on the second-language product page's specification
+table.
 
 ## Re-applying per-variant `ProductNumber` suffixes
 

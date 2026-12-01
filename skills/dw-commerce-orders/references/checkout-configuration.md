@@ -2,7 +2,8 @@
 
 What has to be true on the data side before a checkout can complete, and the traps in each piece:
 country binding on payment and shipping methods, the fee-rules contract, the posted field names,
-validation groups (which have no admin UI), custom order-line fields, and saved payment cards.
+validation groups (which have no admin UI), a server-side checkout guard, charge lines, custom
+order-line fields, and saved payment cards.
 
 Surfaces below: MCP tools in `snake_case` and posted form fields as frontend names. The
 out-of-product recipes for this area — the Management API method and global-setting verbs, and the
@@ -17,8 +18,10 @@ tables no verb reaches — are in [`recipes-commerce.md`](../../dw-data-access/r
 - [Validation groups: a dangling reference validates nothing, silently](#validation-groups-a-dangling-reference-validates-nothing-silently)
 - [Validation fires on the step the field is posted on](#validation-fires-on-the-step-the-field-is-posted-on)
 - [Validation groups have no admin UI](#validation-groups-have-no-admin-ui)
+- [Recipe: a server-side checkout guard without compiled code](#recipe-a-server-side-checkout-guard-without-compiled-code)
 - [An unset DATE custom order field reads back as a 1970 sentinel](#an-unset-date-custom-order-field-reads-back-as-a-1970-sentinel)
 - [Order-LINE fields need no storage column — but they need a relation row](#order-line-fields-need-no-storage-column--but-they-need-a-relation-row)
+- [Recipe: a charge as its own order line (deposit, pallet fee, environmental fee)](#recipe-a-charge-as-its-own-order-line-deposit-pallet-fee-environmental-fee)
 - [Saved payment cards are service-only](#saved-payment-cards-are-service-only)
 - [The zero-value "add a card" journey needs one global setting](#the-zero-value-add-a-card-journey-needs-one-global-setting)
 
@@ -161,9 +164,10 @@ Bind validation to the step where you want the buyer stopped, and test it there.
 ## Validation groups have no admin UI
 
 There is no admin screen for validation groups and no MCP tool reaches the three tables, so
-in-product a validation group cannot be created at all: say so, and say that the group has to be
-authored outside the product ([`recipes-commerce.md`](../../dw-data-access/references/recipes-commerce.md) "Writing `EcomValidation*` rows by hand") before the
-cart app can bind it.
+in-product a validation group is authored outside the product before the cart app can bind it: say
+so. Outside the product, the Management API updates existing validations and rules [dw 10.30.8];
+whether it creates new rows is not measured yet, so a new group is written with SQL on a local
+install. Both paths are in [`recipes-commerce.md`](../../dw-data-access/references/recipes-commerce.md) "Writing `EcomValidation*` rows".
 
 What is in surface is the binding and the proof: set the cart app's `ValidationGroups` setting and
 `SelectedValidations` with MCP `set_module_settings`, then submit the step with the field empty and
@@ -181,6 +185,45 @@ group works at all:
 A group authored against the wrong `ValidationFieldType` string or a short-form rule class name
 binds cleanly and validates nothing, which is the same silent shape as the dangling reference
 above.
+
+## Recipe: a server-side checkout guard without compiled code
+
+Use it when the checkout must refuse a cart state that only a computation can judge (a capacity, a
+mix rule), and build it before the page-side guard. A page script alone is not a guard: a
+hand-edited form or a native submit places the order. A validation group runs on the server for
+every posted step, but it compares a value the browser can post; the guard holds because the
+expected value is a key only the server-side template knows. Measured on CartV2 step templates,
+nothing compiled [dw 10.30.8 · swift 2.5.0].
+
+1. **Generate a key** (32 random hex characters) and store it in a file the template reads and the
+   web server does not serve. Assert: requesting the file over HTTP does not return it.
+2. **Create the custom order field** `<CheckField>` with MCP `create_order_field`. Assert: MCP
+   `get_order_fields` lists it.
+3. **Author the validation group** outside the product (section above): one validation on
+   `CustomOrderField` `<CheckField>`, `ValidationUseAndOperator` `1`, one rule
+   `Dynamicweb.Ecommerce.Orders.Validation.Rules.ContainsRule` with the parameter `<PREFIX>:<key>`.
+   `ContainsRule` passes everything when its parameter is empty, so an empty parameter opens the
+   gate in silence, and it compares case-insensitively. Assert: the rule's parameter reads back
+   non-empty.
+4. **Bind it on every cart app paragraph** with MCP `set_module_settings` (merge): add the group to
+   `ValidationGroups`, the validation id to `SelectedValidations`, and set `ErrorMessage_<validationId>`.
+   Without a message the step shows an empty alert item. Assert: MCP `get_module_settings` on each
+   cart paragraph shows all three.
+5. **Compute the rule in the cart step template, on the server.** When it passes, write
+   `<PREFIX>:<key>` to the order field and save the order. When it fails, render a hidden input
+   `<CheckField>` with a non-key value, so the posted form overwrites any older token on the order.
+   Never render the key.
+6. **Prove it with forged posts.** On a cart that breaks the rule, bypass the page script and submit
+   the step form natively three ways: field removed, a wrong key, a plain value such as `fits`.
+   Assert for each: the checkout stays on its step with the configured message, and MCP
+   `search_orders` finds no order with the probe's reference. Then trim the cart until it passes
+   and assert the order is placed.
+
+Measured result: a wrong key and a plain value were refused at the step that posts the field; a
+removed field let that step pass and was refused at Place Order. The guard does not cover a cart
+changed by a second request between the last template render and Place Order: the order still
+carries the earlier valid token and is created, so re-check in the receipt or mail template;
+refusing it before the order exists needs code at submit.
 
 ## An unset DATE custom order field reads back as a 1970 sentinel
 
@@ -232,6 +275,28 @@ then one `cartcmd=updateorderlines` to write the values — two posts for an N-l
 the same values are readable and writable through `line.OrderLineFieldValues` followed by
 `Services.Orders.Save(order)`; the write **returns false when the entry is absent**, which is the
 only way to notice the missing-relation failure without reading the database.
+
+## Recipe: a charge as its own order line (deposit, pallet fee, environmental fee)
+
+A charge that is not a product (no stock, no assortment price, not searchable) is a `Fixed` order
+line with its own product number and no product id. Run step 1 before the cart step template writes
+the first such line. Measured [dw 10.30.8 · swift 2.5.0].
+
+1. **Turn off "remove non-existing products" on every cart app paragraph.** With
+   `RemoveNoneExistingProductsRadio` on, the cart app keeps only `Fixed`, `Product`, `PointProduct`
+   and `GiftCard` lines whose product id resolves to an active product, so a `Fixed` line without a
+   product shows in the cart and is gone from the placed order. Set it with MCP
+   `set_module_settings` (merge) on every `eCom_CartV2` paragraph of the solution, one per language
+   area: `{"RemoveNoneExistingProductsRadio":"RemoveNoneExistingProductsRadioFalse"}`. Assert: MCP
+   `get_module_settings` on each cart paragraph reads `RemoveNoneExistingProductsRadioFalse`.
+2. **Write the line** in the cart step template as `OrderLineType.Fixed` with its own product
+   number, no product id, the quantity and unit price of the charge; then recalculate and save the
+   order. Assert: on a placed test order, MCP `get_order_lines` shows the `Fixed` line.
+3. **Leave the charge out of every item count.** `Cart.TotalProductsCount` sums every line's
+   quantity, `Fixed` lines included, and the stock Swift mini-cart counter prints it. Wherever a
+   count of items is shown (header counter, mini cart), subtract the charge lines' quantity.
+   Assert: on a cart with a charge, the header counter equals the sum of the product lines'
+   quantities.
 
 ## Saved payment cards are service-only
 

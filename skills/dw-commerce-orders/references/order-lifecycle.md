@@ -138,8 +138,8 @@ by looking at the rendered screen.
   (`InvoiceList` returns `id` = the minted ledger id **and** `invoiceNumber` = yours).
 - **No MCP tool and no verb in the order / invoice / RMA families sets a creation timestamp**;
   `update_orders` carries no order date. In product, a seeded order cannot be backdated: say so and ask
-  the user. Out of product it is SQL keyed on the minted id, written last and followed by an
-  application-pool recycle ([`recipes-commerce-orders.md`](../../dw-data-access/references/recipes-commerce-orders.md)
+  the user. Out of product it is SQL keyed on the minted id, written last and followed by a flush of
+  the order service ([`recipes-commerce-orders.md`](../../dw-data-access/references/recipes-commerce-orders.md)
   "Backdating an order").
 - Neighbouring shapes measured on the same pass: `OrderSave` validates the billing address, so a model without
   `customerCountryCode` answers `400 {"CustomerCountryCode":["Billing country should be set."]}`; and
@@ -168,8 +168,9 @@ WORKS:  OrderNew -> OrderSave -> OrderLineAddProductsBySKU -> SQL line qty -> Or
 - **The admin read side needs no intervention.** Immediately after a write the grids serve the
   cached order model, but it turns over on its own within a couple of minutes and `GetOrderById` reads
   through to current values, so do not read that brief staleness as a failed write. **The storefront
-  customer center is the exception for a SQL-written order date**: its order list kept the placement
-  times until an application-pool recycle, which is why the backdating recipe owes one.
+  customer center is the exception for a SQL-written order date**: its order list and detail keep the
+  placement times until the order service is flushed, which is why the backdating recipe owes the flush
+  [dw 10.30.8]. An earlier build refreshed the list only on an application-pool recycle [dw 10.28.10].
 
 Assert it: seeded order dates still match the intended backdated values **after the full build sequence
 completes**, not after the SQL step.
@@ -284,6 +285,10 @@ source order. `InvoiceSave` wraps all of that.
 - **The Ledgers grid's `Number` column shows the ledger ORDER id, not the invoice number** — the invoice
   number appears only in `InvoiceList` and on the detail view. Reconcile the two keys through `InvoiceList`
   (see the id rule above).
+- **A payment counts toward an invoice only when its consolidated payment is complete.** A row written by
+  MCP `save_consolidated_payments` read back with `ConsolidatedOrderPaymentIsComplete = 0`, and the
+  invoice's paid amount stayed 0.00; with the flag at 1 and a recycle, the part-paid invoice showed its
+  paid amount and balance [dw 10.30.8 · swift 2.5.0]. Assert a paid amount above zero on a part-paid invoice.
 - **Any recent-orders harvest on a site with ledger rows needs `ISNULL(OrderIsLedgerEntry,0)=0`** — otherwise
   it counts invoices as orders. This bites sibling scripts (award/report/dashboard passes) that were written
   before invoices existed on the install.
@@ -347,6 +352,13 @@ no config-surface prompt.
 - Both return `Order` aggregates with `.OrderLines` materialised.
 - **Read customer orders via `Services.Orders.GetCustomerOrdersByType(...)`, never a hand-rolled
   multi-subquery `EcomOrders`/`EcomOrderLines` SQL chain in Razor.**
+- **Per sign-in versus per customer number.** Called with `Pageview.User.ID`, `GetCustomerOrdersByType`
+  returns only orders whose `OrderCustomerAccessUserId` is that user, so it misses orders placed through
+  the same buyer's other sign-in profile (a second `AccessUser` row on the same customer number). The
+  customer-center Orders app with `RetrieveListBasedOn` = customer number lists all of them. A template
+  that must agree with that list reads `UserManagementServices.Users.GetUsersByCustomerNumber(cn)`, calls
+  `GetCustomerOrdersByType` per user, keeps `o.CustomerNumber == cn` and de-duplicates by id. Measured:
+  home tiles and the Orders app then showed the same counts per state group [dw 10.30.8 · swift 2.5].
 
 **`EcomOrders.OrderTotalPrice` is a dead legacy column on 10.28: it reads `0.0` on a perfectly good
 order.** Three orders placed through the real storefront checkout all showed `OrderTotalPrice 0.0` in SQL

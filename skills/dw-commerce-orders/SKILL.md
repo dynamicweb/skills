@@ -130,7 +130,7 @@ from the page id, so **no parameter of your own survives alongside a cart comman
 | `addmulti` | `productid`, `Quantity` | Multiple products |
 | `setmulti` | `ProductLoopCounter<n>`, `ProductID<n>`, `Quantity<n>` | **SETS** the quantity rather than adding; `0` deletes the line; a duplicate product in one post is last-row-wins |
 | `incorderline` / `decorderline` / `delorderline` | `key` (orderline key) | — |
-| `updateorderlines` | `QuantityOrderLine{ID}` for each line | `OrderLineFieldValue_<orderLineId>_<systemName>` |
+| `updateorderlines` | `QuantityOrderLine{ID}` for each line | `OrderLineFieldValue_<orderLineId>_<systemName>`; a posted `0` or empty quantity is skipped and the line stays: remove it through its `DeleteLink` |
 | `emptycart` / `deleteallorderlines` | — | — |
 
 ### Cart Object Commands
@@ -258,7 +258,7 @@ condition/reward payload shapes, voucher constraints) are in
 |---|---|
 | [references/order-lifecycle.md](references/order-lifecycle.md) | what `create_orders` writes, the platform-owns-ids-and-timestamps rule on every `*Save`, the re-save-reverts-raw-SQL trap and the **UPDATE → flush → touch** ordering, `GetOrderById` returning resolved defaults, the `GetOrderList` inner join on `EcomShops`, invoices, subscriptions, the order read surface, reorder, CSR impersonation, account seeding |
 | [references/cart-commands.md](references/cart-commands.md) | `CartCmd` / `CustomerCenterCmd` contracts — the bot-User-Agent refusal, the querystring-dropping redirect, `setmulti` semantics, `archive` / `copyExtended` / `setcart` / `createnew`, the cross-user cart pointer, and "rendering the cart page is a write" |
-| [references/checkout-configuration.md](references/checkout-configuration.md) | method country binding, `ShippingSave` fee sources and the flat-rate recipe, the posted payment/shipping field names, validation groups (no admin UI), the 1970 date sentinel, order-line fields, saved payment cards, the zero-value add-a-card journey |
+| [references/checkout-configuration.md](references/checkout-configuration.md) | method country binding, `ShippingSave` fee sources and the flat-rate recipe, the posted payment/shipping field names, validation groups (no admin UI), the server-side guard and charge-line recipes, the 1970 date sentinel, order-line fields, saved payment cards, the zero-value add-a-card journey |
 | [references/order-states-and-quotes.md](references/order-states-and-quotes.md) | building a state ladder, the id-less create that overwrites a state when `EcomNumbers` lags, the re-issued state id and dangling transition rows, `OrderCancel` + `OrderDelete`, `UpdateCartToQuote` / `DowngradeToCart`, the dead Accept-quote button |
 | [references/order-notifications.md](references/order-notifications.md) | three mail settings and their three resolution roots, the template failure that is mailed to the customer, the page-route confirmation body, cart-flow mail, asserting on Queue UNION Badmail |
 | [references/customer-center-surfaces.md](references/customer-center-surfaces.md) | the apps' declared settings keys, nothing-rendered vs the empty state, which apps honour `RetrieveListBasedOn`, the omitted payment method, translation-resolved fields |

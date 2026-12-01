@@ -266,6 +266,14 @@ When the product has exactly ONE variant axis (a Color selector, a tier ladder),
   platform offers is delete + recreate, which discards every stored value — so the safe motion is
   **create the correctly-typed field alongside, migrate the values, then retire the old field**, and record
   the retirement so a later reader does not treat the leftover as live.
+- **The back-office product overview mislabels converted units and prints empty decimals as 0**
+  [dw 10.30.6]. On the overview's Details tab, a decimal field in the Weight unit group with display
+  preset kg, storing 160000 in the base unit g, reads "160 g": the preset's factor is applied and the
+  base unit's label printed. The storefront shows "160 kg" for the same value, and a global field with
+  the kg preset shows the same "160 g". A global decimal field with no value shows "0" plus its unit
+  on every product. Where the admin overview is shown, keep weight fields on the base-unit preset (or
+  show the converted value on the storefront), and read an overview "0" on a global decimal as
+  possibly empty, not as a stored zero.
 
 #### Category-field writes that answer `ok` and change nothing, and one that lies the other way
 
@@ -340,6 +348,7 @@ otherwise), and gate on the post-build repair after every index build.
 - MCP tools `add_product_image` / `import_product_images_from_urls` / `upload_product_images` handle both download-to-disk + DB row. **Plugin-only: no Management API command backs these.** They live entirely in the MCP plugin code path; if the MCP session dies (token expiry, plugin restart, host restart) there is no Management API fallback for asset registration. The fallback is direct SQL INSERT on `EcomDetails`.
 - **`import_product_images_from_urls` does NOT set a default image** — it registers the `EcomDetails` rows with `DetailIsDefault=0` on all of them. A product then has images-but-no-default, and that is a **frontend-breaking** state, not a cosmetic one: the Swift card template **NREs on a product with images but no default**, and because the PLP renders cards in a loop, one such product **degrades the WHOLE product-list page** (the list throws, not just that one card). After any `import_product_images_from_urls` run, set a default: `UPDATE EcomDetails SET DetailIsDefault=1 WHERE DetailProductId=<id> AND DetailLanguageId='LANG1' AND DetailValue=<chosen path>` (exactly one default per product/variant/language), then flush/restart. Make "a DEFAULT image is set" a per-product verification gate for exactly this reason.
 - **Bulk SQL INSERT must set `DetailLanguageId` to a real language code** (e.g. `'LANG1'`), not empty string and not NULL. The admin asset query and the per-product image listings filter strict-equality on this column, so empty-string language renders the row invisible despite being on disk and registered. Symptom: SQL count says 9 details for the product, admin product page shows 0 assets, file is at the path. Recovery: `UPDATE EcomDetails SET DetailLanguageId = 'LANG1' WHERE DetailLanguageId = '' OR DetailLanguageId IS NULL;` then host restart to flush asset caches. The MCP tools always populate this column correctly — this gotcha only fires when bulk SQL inserts skip the field.
+- **An image asset stored as an absolute URL is dropped by the product overview Assets card** [dw 10.30.8]. The admin "Insert link", `add_product_image` and imports all accept an https URL, and the image shows in the product list, the asset list and the overview header. The Assets card on the product overview keeps only images that exist as files under the site root, and because the "no picture" placeholder is decided before that filter, the card renders empty. Where the overview is shown, attach local files under `/Files`. `add_product_image` does not check the file exists, despite its description.
 - After bulk SQL inserts, **restart the host** to flush the `EcomDetails` cache (the same restart-after-SQL protocol that product mutations require).
 - **Local installs only** for the SQL inserts above: on a hosted install attach with `add_product_image` and set the default with `set_product_primary_image`.
 
