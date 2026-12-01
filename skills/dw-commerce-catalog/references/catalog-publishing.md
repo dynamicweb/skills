@@ -95,8 +95,8 @@ The `PermissionLevel.Edit` gate is a Layer C entity check
   - `FeedIndexQueryId` = query GUID (from the `.query` file's `<Query ID="...">`)
   - `FeedSource=2` (Index) — for index-based feeds
   - `FeedProvider` = `Dynamicweb.Ecommerce.Feeds.TemplateProvider` (for Razor .cshtml → JSON/CSV/HTML) OR `Dynamicweb.Ecommerce.Feeds.XMLProvider` (for XML/XSLT)
-  - `FeedProviderConfiguration` = XML with parameters: `<Parameters><Parameter Name="Template" Value="Feeds/my-template.cshtml" /><Parameter Name="Content Type" Value="application/json" /></Parameters>` for Template, or `<Parameters><Parameter Name="XSLT Stylesheet" Value="Feeds/my.xslt" /></Parameters>` for XML.
-- **Template path resolution** — `TemplateProvider` expects paths relative to `wwwroot/Files/Templates/Feeds/`. `XMLProvider` expects XSLT in same folder.
+  - `FeedProviderConfiguration` = XML with parameters: `<Parameters><Parameter Name="Template" Value="Feeds/my-template.cshtml" /><Parameter Name="Content Type" Value="application/json" /></Parameters>` for Template, or `<Parameters><Parameter Name="XSLT Stylesheet" Value="my.xslt" /></Parameters>` for XML.
+- **Template path resolution** — `TemplateProvider` expects paths relative to `wwwroot/Files/Templates/Feeds/`. `XMLProvider` stores the bare file name in `XSLT Stylesheet` and reads it from `Files/Templates/Feeds`; a path under `/Files/System` there makes `/dwapi/Feeds/GetFeedOutput` answer HTTP 500 [dw 10.30.8].
 - Feed template example for Razor: `@inherits ViewModelTemplate<Dynamicweb.Ecommerce.ProductCatalog.ProductListViewModel>` + `@Model.Products` iteration. Field values are accessed via `ProductCategories[].Fields[categoryFieldId].Value`.
 - **Three Template-provider context traps** [dw 10.29.6]; take each value from the product data, not
   the feed context:

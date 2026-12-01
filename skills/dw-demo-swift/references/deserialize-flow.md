@@ -190,7 +190,7 @@ for **every** layer the edition composes (feature layers included), before the f
    the manifests **merged, never copied** ([`Merge-DwLayerManifests.ps1`](../scripts/Merge-DwLayerManifests.ps1),
    a port of the Foundry edition composer's manifest merge). *Assert:* the staged manifest's entry
    count per mode equals the sum of the composed layers' own manifest entries (minus replace
-   overrides the script names), each staged manifest names only files that exist, and the first
+   overrides the script names), each staged manifest names only files the composed tree stages (checked on the union of the layers, never per layer: a feature layer's manifest may name the area and ancestor page documents another composed layer ships), and the first
    Replace dry run reports that same count. The failure this catches is silent: with a per-layer
    copy loop, base + `surface-swift` staged one manifest of 2 entries against a config of 18
    predicates, and the dry run answered 0 failed for the 2 it ran

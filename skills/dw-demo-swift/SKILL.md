@@ -22,9 +22,9 @@ The ladder those rungs belong to is foundational —
 (phase gate, scaffold one-clicks, Browser MCP) are in
 [`dw-demo-base/references/surface-priority.md`](../dw-demo-base/references/surface-priority.md).
 
-Baseline content deserialize, frontend / Swift / customer-center playbook, and re-skin recipe for Dynamicweb 10 demo builds. **Use AFTER** `dw-demo-base` -- assumes a host is running, the demo's versions are captured, and the Serializer is installed in the host (per base's [`../dw-demo-base/references/serializer-reference.md`](../dw-demo-base/references/serializer-reference.md) "Installation").
+Baseline content deserialize, frontend / Swift / customer-center playbook, and re-skin recipe for Dynamicweb 10 demo builds. **Use AFTER** `dw-demo-base`: assumes a running host, captured versions, and the Serializer installed in the host (Step 0, item 2).
 
-This SKILL.md is pure nav. Swift is a knowledge book, not a recipe -- see references for any specific topic.
+This SKILL.md is nav plus two ordered steps (Step 0, Step L); the knowledge lives in the references.
 
 ## How to run me
 
@@ -37,17 +37,28 @@ orchestrator abstraction (native command set and the standalone harness) is owne
 
 ## Step 0 — Load the Swift baseline (every Swift demo)
 
-Before any frontend work (templates, paragraphs, re-skin), load the Swift content baseline into the host's project DB. Swift demos depend on `Swift-v2_*` item types, Swift paragraph wiring, and the **content rows** (Area, Pages, grid-rows, paragraphs) that the baseline ships. `dw-demo-base` deliberately does NOT deserialize — that step lives here.
+Before any frontend work (templates, paragraphs, re-skin), load the Swift content baseline (item types, paragraph wiring, and the Area, Page, grid-row and paragraph rows) into the host's project DB. `dw-demo-base` deliberately does NOT deserialize; that step lives here.
 
-**Staging story — the base split (Swift 2.4).** The `base` layer is **FRAMEWORK-ONLY**: `replace/_sql/` ships 16 framework SQL sets (currencies, countries, languages, shops, payments, shippings, VAT, order flow/states, AccessUser) and **nothing else — zero content, zero pages, zero catalog**. ALL Swift content deserializes from the **`surface-swift` surface layer**: the one `Swift 2` area, the merge tree, `UrlPath`, and its **own item-type XMLs** (`itemtypes/`, 128 `ItemType_Swift-v2_*.xml` — content item types no longer come from the design-package clone). **Composition order: base → sample-data catalog → content surface(s) → feature fragments** (features FK into surface-carried areas). The demo catalog + identities come from the `sample-data` layer (the ONE demo dataset: catalogue, personas, orders, storefront copy and brand assets, as serialized row documents in `merge/_sql/` plus content YAML and `files/`; activated when an edition sets `sampleData: true`, e.g. the `swift-demo` edition, and **rebranded in place through a demo-local layer**, see [`../dw-demo-base/references/branded-demo-paths.md`](../dw-demo-base/references/branded-demo-paths.md)) or are authored **per-demo** via the PIM modelling recipes — route it to [`../dw-demo-pim/SKILL.md`](../dw-demo-pim/SKILL.md), do not expect base or surface to supply products (each demo tailors its own catalog, not a pre-baked store). The surface's area YAML uses string FKs (`AreaEcomShopId: "SHOP1"`, `AreaEcomCountryCode: "DE"`) that resolve against the framework rows the base pass lands. Caution: framework rows travel in `replace`, which is **source-wins** — on a host with hand-curated SHOP1/DE/EUR/LANG1 rows the base layer UPDATES those rows. See [`references/deserialize-flow.md`](references/deserialize-flow.md) §3 for the full shape contract, the PIM-curated-host warning, and the **mandatory post-deserialize area binding** (unbound areas on DW 10.28+ derive their currency from the area CULTURE, not from `CurrencyIsDefault`).
+**Staging story — the base split (Swift 2.4).** The `base` layer is **FRAMEWORK-ONLY**: `replace/_sql/` ships 16 framework SQL sets (currencies, countries, languages, shops, payments, shippings, VAT, order flow/states, AccessUser) and no content, pages or catalog. ALL Swift content deserializes from the **`surface-swift` surface layer**: the one `Swift 2` area, the merge tree, `UrlPath` and its **own** 128 `ItemType_Swift-v2_*.xml` item types. **Composition order: base → sample-data catalog → content surface(s) → feature fragments** (features FK into surface-carried areas). Catalog and personas come from the `sample-data` layer (activated by an edition's `sampleData: true`, rebranded in place through a demo-local layer: [`../dw-demo-base/references/branded-demo-paths.md`](../dw-demo-base/references/branded-demo-paths.md)) or per demo via [`../dw-demo-pim/SKILL.md`](../dw-demo-pim/SKILL.md); base and surface supply no products. The surface's string FKs (`AreaEcomShopId: "SHOP1"`, `AreaEcomCountryCode: "DE"`) resolve against the base rows. [`references/deserialize-flow.md`](references/deserialize-flow.md) §3 has the shape contract, the PIM-curated-host warning and the **mandatory post-deserialize area binding** (unbound areas on DW 10.28+ take their currency from the area CULTURE, not `CurrencyIsDefault`).
 
-1. **Framework prerequisites in target DB** — the `base` layer's `replace/_sql/` ships the framework (currencies, countries, languages, shops, payments, shippings, VAT), so a fresh DB no longer needs it pre-seeded. When you WANT a PIM-curated framework instead, set up `SHOP1` (or whichever ShopId the area's YAML references), `DE` country (or whichever AreaEcomCountryCode), `LANG1` with shop language relation, and EUR currency first (PIM-skill `canonical-setup-order.md` Steps 1-4) — and then TRIM the matching rows from the base layer's `replace/_sql/` before deserializing: `replace` is source-wins, so untrimmed base framework rows would overwrite your curated ones.
+1. **Framework prerequisites in target DB** — the `base` layer ships the framework, so a fresh DB needs none pre-seeded. For a PIM-curated framework instead (`SHOP1`, `DE`, `LANG1` with shop language relation, EUR; PIM-skill `canonical-setup-order.md` Steps 1-4), TRIM the matching rows from the base layer's `replace/_sql/` before deserializing: `replace` is **source-wins** and would UPDATE your curated rows.
 2. **Verify Serializer is installed** in the host per [`../dw-demo-base/references/serializer-reference.md`](../dw-demo-base/references/serializer-reference.md) "Installation".
 3. **Deploy the Swift design package** — npm build, Designs + Styles + icons copy (item-type XMLs now ship with `surface-swift`), the ProductsBackend/ProductsFrontend skip rule, catalog-paragraph path rewrite, and the slider card-template fix all live in [`references/deserialize-flow.md`](references/deserialize-flow.md) §"Design-package deploy (before any deserialize)".
 4. **Run the deserialize flow** -> [`references/deserialize-flow.md`](references/deserialize-flow.md). HTTP POST `/Admin/Api/Deserialize` with strict mode on. Surfaces FK orphans / missing templates / schema drift as `CumulativeStrictModeException` HTTP 4xx.
 5. **Run the post-deserialize integrity sweep** -> [`references/integrity-sweep.md`](references/integrity-sweep.md). The skill refuses to declare baseline restored until all of its checks pass.
 
 PIM-only demos can skip this step entirely — see `dw-demo-pim` for the blank-DB modelling flow that does NOT need a Swift frontend.
+
+## Step L: after every language version, before any persona walkthrough
+
+`create_language_version` reports success and leaves gaps. Run these in order on each new language area; causes, measurements and surfaces: [references/language-layers.md](references/language-layers.md) "What `create_language_version` leaves undone".
+
+1. **Ecom language**: bind the area's `ecomLanguageId` before any commerce name is written ([`dw-content-localization`](../dw-content-localization/SKILL.md)). Assert: `get_area_by_id` echoes it.
+2. **Permissions**: copy each layer page's master (`PageMasterPageId`) rows with `get_page_permissions` then `set_page_permissions`, plus the GridRow and Paragraph rows the master gates. Assert: equal owner/level pairs per page; anonymously, each protected layer URL redirects to the localised sign-in; a buyer sees no account-admin section in any language.
+3. **Product page**: set `PageNavigationProductPage` to the page's own id on every layer page with `PageNavigation_UseEcomGroups = 1`, then recycle. Assert: no href on the layer's home page starts with another language's prefix.
+4. **Products**: after `add_products_to_language`, copy number, price, stock, images, detail rows and category field values from the default-language rows; rebuild the product index. Assert: no row in the language has an empty `ProductNumber`; the layer's shop lists products with prices and pictures.
+5. **Methods**: a translation per shipping and payment method, related to the new country. Assert: checkout on the layer lists each method by its translated name.
+6. **Swift labels**: add the culture's `Translations.xml` rows for the keys the demo pages render. Assert: a fetched product page on the layer shows the translated add-to-cart label.
 
 ## Always-on convenience: demo cheat-sheet page
 
@@ -61,16 +72,16 @@ Every Swift demo gets a hidden-from-nav info page at `/<area-url>/demo` for the 
 
 Inherited principle from [`../dw-demo-base/SKILL.md` "Demo philosophy"](../dw-demo-base/SKILL.md). Swift-specific guardrails:
 
-- **Logins: floor of 2 (one buyer + one CSR).** The buyer is the demo's protagonist; the CSR exists so impersonation / sales-on-behalf has somewhere to land via the stock CSR section (see "Always-on rule: stock CSR section" above). Do NOT scaffold a roster of buyer personas, secondary admins, "test user 1/2/3", or per-role accounts the storyline doesn't visit — every extra login is a row the customer scans on the demo cheat-sheet page that buys nothing. If the customer's pitch genuinely needs a third persona (e.g. an approver in a multi-step approval flow), add it deliberately and log it in `CUSTOMISATIONS.md` rationale-style; otherwise stop at 2.
-- **Customer-center sections: storyline-driven, not platform-tour.** The stock Swift 2.2 sections under `Customer center/CSR/{Orders, Accounts, Carts, Users}` already exist after the baseline deserialize — pick the one or two the storyline actually lands on (typically Orders + one of Accounts/Carts/Users to make the impersonation flow concrete), don't tour all four. Same rule for the Account-side sections.
-- **Paragraph types + page presets: as the storyline demands.** Don't pre-scaffold every paragraph type the Swift design package ships. Add a paragraph type the first time the storyline needs it. The cheat-sheet recipe ([references/cheat-sheet.md](references/cheat-sheet.md)) is the pattern — clone, edit content, move on.
+- **Logins: floor of 2 (one buyer + one CSR).** The buyer is the protagonist; the CSR gives impersonation / sales-on-behalf somewhere to land via the stock CSR section (see "Always-on rule: stock CSR section" above). Every extra login is a row the customer scans on the cheat-sheet page that buys nothing: no persona rosters, secondary admins or "test user 1/2/3". Add a third persona (e.g. an approver in a multi-step approval flow) only when the pitch needs it, and log it in `CUSTOMISATIONS.md` rationale-style.
+- **Customer-center sections: storyline-driven, not platform-tour.** The stock Swift 2.2 sections under `Customer center/CSR/{Orders, Accounts, Carts, Users}` exist after the baseline deserialize: show the one or two the storyline lands on (typically Orders plus one of Accounts/Carts/Users to make impersonation concrete). Same rule for the Account-side sections.
+- **Paragraph types + page presets: as the storyline demands.** Add a paragraph type the first time the storyline needs it, never "while I'm here". The cheat-sheet recipe ([references/cheat-sheet.md](references/cheat-sheet.md)) is the pattern: clone, edit content, move on.
 - **Product catalogue: deep AND wide — exception case.** Rich product data is welcome on the storefront. PIM owns the modelling depth; Swift just renders it. See `dw-demo-pim` for the modelling recipes.
 
 The demo cheat-sheet page is your reality-check: if its login table or "key URLs" list doesn't fit on one side-screen at presenter zoom, the demo has gone wide.
 
 ## Symptom index: look here before debugging by trial
 
-Each row is a trap a build rediscovered by trial although the owning reference already carried it. Match what you observe, then read the owning section.
+Each row is a trap a build rediscovered although its reference carried it. Match what you observe, then read the owning section.
 
 | You observe | Cause, and where the fix lives |
 |---|---|
@@ -123,7 +134,7 @@ Each reference is an independent file owned end-to-end by a single topic; cross-
 | **Polish gate before "ready"** — hunt every demo-critical page for whitespace bands, misaligned/stretched images, dead arrows, horizontal scrollbars: programmatic detectors + interaction pass + eyeball checklist + symptom routing | [dw-demo-base/references/visual-qa.md](../dw-demo-base/references/visual-qa.md) |
 | **DW10 discipline audit** — one-shot grep pack to verify a demo's templates against the canonical surfaces. Run before declaring a demo "ready", before fold-back, and after any escalation up references/re-skin.md Tier 3+ (a `.cshtml` write is the most likely place to acquire an anti-pattern). Each hit routes back to the owning candidate. | [`component-system-and-reskin.md`](../dw-swift-building/references/component-system-and-reskin.md) §10 |
 | Drop per-demo Style assets by hand (Color Schemes / Buttons / Typography / Fonts JSON+CSS pairs in `Files/System/Styles/`; Area row wiring; the single `theme-default` layer from the Distribution, checked out per-demo into `<demo-root>\distribution\layers\theme-default\`) | references/styles-assets.md |
-| Add a language layer to a website (sibling `Area` rows, language management settings, OOTB `Swift-v2_LanguageSelector` wiring; sister doc is `dw-demo-pim/references/localization.md` for the PIM/product side) | references/language-layers.md |
+| Add a language layer to a website (sibling `Area` rows, language management settings, `Swift-v2_LanguageSelector`, what the copy leaves undone; product side: `dw-demo-pim/references/localization.md`) | references/language-layers.md |
 | Organise assets under `wwwroot/Files/`, and source **catalogue imagery from a customer print-catalogue PDF** (geometric `pdftohtml -xml` join, poppler v23 pin, the DeviceN page-raster fallback, the mandatory per-pair eyeball stage, `GetImage.ashx` webp = 0.75× source, the colour-variant coverage cap) | references/asset-organisation.md |
 | Content create/edit is **API-first** — capture the admin UI's `/Admin/Api` call and replay it (MCP → Management API); SQL-direct / `RunSql`-scheduled-task seeding is a **retired** motion (why it's retired + forensic schema for diagnosing already-seeded rows) | references/sql-direct-seeding.md |
 
@@ -143,7 +154,7 @@ Every "fake pattern" in a Swift demo (raw SQL probes on `AccessUserGroupRelation
 | `ToggleFavorite.cshtml` no-op at `FavoriteListId=0` | [`razor-surfaces-and-pitfalls.md`](../dw-render-razor/references/razor-surfaces-and-pitfalls.md) §2 |
 | Custom item types — the `<Prefix>_*` discipline | [`modelling-discipline.md`](../dw-content-modelling/references/modelling-discipline.md) §2 |
 
-**Legacy dotted-path redirects (`.htm` / `.asp`) are IIS-only — don't fail the polish gate on localhost.** Seeded 301 redirects from legacy URLs behave differently per host: extensionless stems 301 correctly on the Kestrel dev host, but literal `.htm` / `.asp` rows 404 there (ASP.NET Core drops dotted paths before DW's redirect provider sees them) while on production IIS the same rows reach the provider and 301 as intended. Store the literal dotted rows for production, demo the extensionless stems on localhost; the polish gate asserts the stems 301 on the dev host and flags dotted-path 404s as IIS-only rows, not defects.
+**Legacy dotted-path redirects (`.htm` / `.asp`) are IIS-only — don't fail the polish gate on localhost.** On the Kestrel dev host extensionless stems 301 but literal `.htm` / `.asp` rows 404 (ASP.NET Core drops dotted paths before DW's redirect provider sees them); on production IIS the same rows 301. Store the dotted rows for production and demo the stems on localhost; the polish gate asserts the stems 301 on the dev host and flags dotted-path 404s as IIS-only rows, not defects.
 
 ## Scripts (scripts/)
 
@@ -163,7 +174,7 @@ the failed lookup named — never a silent pass.
 | [overflow-probe.js](scripts/overflow-probe.js) | Read-only | The generic canvas-fit / legibility / overlap core: `innerWidth === requested` **and** `body.scrollWidth === innerWidth`, the offender named by RIGHT EDGE with out-of-flow elements (a closed off-canvas drawer) reported as set aside, WCAG contrast per text leaf, and line-box text overlap |
 | [nav-affordance-probes.mjs](scripts/nav-affordance-probes.mjs) | Read-only (optionally writes a JSON result + a screenshot) | The four nav-affordance probes (caret DOM, vertical Popper-gap reach, open-state caret, horizontal reach). SKIPs with a reason on a flat nav rather than faking a PASS; dismisses the DW cookie modal first. One home per repo: the Foundry keeps its own harness copy for its edition gate |
 | [Save-DwStorefrontShot.ps1](scripts/Save-DwStorefrontShot.ps1) | Read-only against the site; writes PNG files under `-OutDir` (default `notes/qa`) | Full-page screenshots, one per path per viewport (a 1440 desktop and an iPhone 12 by default), signed out, or signed in as `-UserName` with the password read from the environment variable `-PasswordEnv` names (default `DW_SHOT_PASSWORD`, never a parameter). Seeds the consent cookie, scroll-sweeps, proves the sign-in on `-IdentityPath` before any shot, and prints one JSON result (files, HTTP status per path, sign-in proven). Runs [storefront-shot.mjs](scripts/storefront-shot.mjs); selectors from [storefront-browser-checks.md](references/storefront-browser-checks.md). Hermetic tests: [scripts/tests/Save-DwStorefrontShot.Tests.ps1](scripts/tests/Save-DwStorefrontShot.Tests.ps1) |
-| [Merge-DwLayerManifests.ps1](scripts/Merge-DwLayerManifests.ps1) | Writes (dry run by default, `-Apply`): the `SerializeRoot` mode trees, one merged manifest per mode, optionally the union `Serializer.config.json` | Stages several Distribution layers without the manifest clobber of a per-layer copy, remaps `areaId` on request, and asserts entry counts and manifest-named files. Owning reference: [deserialize-flow.md](references/deserialize-flow.md) §3 |
+| [Merge-DwLayerManifests.ps1](scripts/Merge-DwLayerManifests.ps1) | Writes (dry run by default, `-Apply`): the `SerializeRoot` mode trees, one merged manifest per mode, optionally the union `Serializer.config.json` | Stages several Distribution layers without the manifest clobber of a per-layer copy, remaps `areaId` on request, and asserts entry counts and that every manifest-named file is in the composed tree (a feature layer may name a frame document another layer ships). Owning reference: [deserialize-flow.md](references/deserialize-flow.md) §3. Hermetic tests: [scripts/tests/Merge-DwLayerManifests.Tests.ps1](scripts/tests/Merge-DwLayerManifests.Tests.ps1) |
 
 ```powershell
 pwsh -NoProfile -File scripts/Test-DwViewportOverflow.ps1 -BaseUrl $env:DW_BASE_URL -Path /,/products
@@ -174,7 +185,7 @@ pwsh -NoProfile -File scripts/Merge-DwLayerManifests.ps1 -DistributionRoot <demo
 
 ## Inherited from dw-demo-base
 
-This skill assumes `dw-demo-base` ran first. Four rules apply at all times and are NOT restated here -- see the owning reference in base for each:
+This skill assumes `dw-demo-base` ran first. Four rules apply at all times and are not restated here; the owner of each:
 
 | Rule | Owner |
 |------|-------|
@@ -185,7 +196,7 @@ This skill assumes `dw-demo-base` ran first. Four rules apply at all times and a
 
 Runtime enforcement: the per-demo `CLAUDE.md` drop installed by base (`dw-demo-base/references/customer-context.md` recipe) reminds Claude of these rules regardless of which skill loaded first.
 
-If you find yourself running this skill standalone with no base context, fix that before continuing -- see the description's "Use AFTER" hint. If `~/.claude/skills/dw-demo-base/` is not installed, install it first -- this skill's inherited rules require it.
+Running standalone with no base context? Install and run `dw-demo-base` first; this skill's inherited rules require it.
 
 ## Sister skills
 

@@ -15,7 +15,7 @@
 - [How to use this file](#how-to-use-this-file)
 - [Templates that do not compile on DW 10.29 / .NET 10](#templates-that-do-not-compile-on-dw-1029--net-10)
 - [The product-search dropdown crashes on a catalogue with no product images](#the-product-search-dropdown-crashes-on-a-catalogue-with-no-product-images)
-- [The order list and order detail never render the payment method](#the-order-list-and-order-detail-never-render-the-payment-method)
+- [The order list and order detail never render the payment method, and the detail omits four more fields](#the-order-list-and-order-detail-never-render-the-payment-method-and-the-detail-omits-four-more-fields)
 - [A price-hidden buyer: the price is not displayed, and it IS delivered](#a-price-hidden-buyer-the-price-is-not-displayed-and-it-is-delivered)
 - [A currency-symbol census cannot express "this buyer sees no prices"](#a-currency-symbol-census-cannot-express-this-buyer-sees-no-prices)
 - [The Express Buy feed's row contract](#the-express-buy-feeds-row-contract)
@@ -68,7 +68,7 @@ net-new copy; that is one `@if` and no other change to the product loop.
 **Exercise every XHR surface in the sweep, not only page URLs**, and exercise the search with a term
 that MUST match. A zero-hit term proves nothing about the matching path.
 
-## The order list and order detail never render the payment method
+## The order list and order detail never render the payment method, and the detail omits four more fields
 
 Under `eCom/CustomerExperienceCenter/Orders/`, `List/Orders_List.cshtml` and
 `Detail/Orders_Details.cshtml` contain **no reference to `PaymentMethod`** (their only "Payment"
@@ -78,6 +78,23 @@ strings are the payment-FEE line in the totals). Every sibling detail template r
 and terms code too. The field is on the view model of the very page that omits it, and the omission
 is in the only two surfaces a buyer looks at after the order exists. The detail page does render a
 Shipping Information block with the shipping method, right where the payment counterpart would go.
+
+`Orders_Details.cshtml` omits more of its own view model [dw 10.30.8 · swift 2.5.0], measured by a
+search of the template for the members and a rendered detail page of an order that carried every value.
+The developer cheat-sheet template (`OrderDetailsCheatsheet.cshtml`) lists the reference, the ERP order
+number and the state description as available:
+
+| Member | What the order carries | What the detail page shows |
+|---|---|---|
+| `Model.PaymentMethod` | the payment method | nothing (above) |
+| `Model.Reference` | the buyer's purchase order reference | nothing |
+| `Model.IntegrationOrderId` | the order number an ERP wrote back | nothing |
+| `Model.StateDescription` | the state's description text (a hold reason, for instance) | nothing |
+| `Model.TrackAndTraceURL` | empty, although the order's track-and-trace row carries a URL and the order names it | the tracking number as plain text, no link |
+
+A story that shows any of these on the order detail needs a net-new copy of the template, selected as
+the detail template on each order list paragraph that links to it, with the tracking link built from
+the number where the URL member is empty. Verify on the rendered detail page as the buyer.
 
 Two consequences worth planning around:
 

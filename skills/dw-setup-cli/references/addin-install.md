@@ -50,6 +50,12 @@ Do not describe a non-queued install as "forcing a recycle" — it is not one. T
 ("Queues the install for next Dynamicweb recycle") describes only the deferred case and is easy to
 over-read in the other direction.
 
+**The immediate load does not cover a rebuilt package under a version that is already installed.**
+Measured on DW 10.30.8 with a `.nupkg`: the sequence that worked was the Management API
+`AddinUninstall` (`POST /Admin/Api/AddinUninstall`) for the installed package, then the install, then
+one app-pool recycle; before the recycle the running application still answered with the old assembly.
+Plan that recycle for a same-version reinstall, and assert the new behaviour after it.
+
 ## Triggering a recycle
 
 On a cloud-hosted solution there is no `dw` command that restarts the application. You trigger a recycle

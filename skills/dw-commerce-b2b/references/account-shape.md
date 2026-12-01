@@ -11,6 +11,7 @@ pattern that rides the same key.
 - [A per-contact suffix makes account-wide delivery addresses a silent no-op](#a-per-contact-suffix-makes-account-wide-delivery-addresses-a-silent-no-op)
 - [Normalising a per-contact suffix away](#normalising-a-per-contact-suffix-away)
 - [Account-wide favourites lists — impersonation plus one retrieval mode](#account-wide-favourites-lists--impersonation-plus-one-retrieval-mode)
+- [Where account-level attributes live](#where-account-level-attributes-live)
 - [Cross-references](#cross-references)
 
 ## What keys on the customer number
@@ -123,6 +124,21 @@ request**, so "add the selected cart lines" is a loop and not a batch verb; and
 NOT NULL, with the platform's own write storing the literal string `False` in `ProductReferenceUrl`
 when the request carries no reference url — so a hand-written seed passes empty strings rather than
 `NULL`.
+
+## Where account-level attributes live
+
+There is no account record behind the customer number: it is a string on each user, so no custom
+field can be defined on "the account". Custom fields exist on users, user groups and addresses.
+Measured as read by cart, checkout, receipt and mail templates [dw 10.30.8 · swift 2.5.0]:
+
+| Attribute scope | Where it lives | How a template reads it |
+|---|---|---|
+| The account (every login of it) | A user custom field on each login of the account | `UserManagementServices.Users.GetUsersByCustomerNumber(user.CustomerNumber)`, then the first login whose `CustomFieldValues` carry the value, so a login without it falls back to a sibling |
+| One delivery site of the account | An address custom field on that address | The address that matches the order's delivery address |
+
+The cost of the user-field shape: the value is duplicated per login, and a new login has none until
+it is copied or the fallback finds a sibling. Open question: a user-group custom field on the
+account's group as the single account record is not measured.
 
 ## Cross-references
 

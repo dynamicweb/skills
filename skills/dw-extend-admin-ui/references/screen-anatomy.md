@@ -275,6 +275,15 @@ Verified on a live solution: one node → list; row click → that record's over
 showing **Edit** and **Delete**; and Save on the edit screen writing through the save command and showing
 its `CommandResult.Message` as a toast.
 
+**Column headers and search on a list screen**, measured on DW 10.30.8:
+
+| You see | Why |
+|---|---|
+| The column header is the property name | A `CreateMapping` mapping takes its name at construction. `ModelMapping.Name` and `Label` are init-only and the class is not a record, so a `with` expression cannot rename it |
+| A search box appears, but the list loses its columns and gains checkboxes | Setting `Configuration = new ListScreenConfiguration(type) { ShowSearch = true }` replaces the defaults, which come from the internal `GetDefaultConfiguration()`. A way to keep both is not established here |
+| Typing in the search box does not narrow the rows | The box fills the query's `Search` property and nothing applies it: filter on `Search` inside the query's own `GetListItems` |
+| The column picker offers every field of the model | It lists every `[ConfigurableProperty]`; `EnableColumnActions = false` hides it |
+
 **Three naming rules, all enforced at runtime rather than by the compiler:**
 
 | Base type | Class name must end in |

@@ -18,6 +18,7 @@ The stock verification below permits a local read-only storage comparison, never
 - [Validate a job file before running it](#validate-a-job-file-before-running-it)
 - [Bind an activity to a scheduled task](#bind-an-activity-to-a-scheduled-task)
 - [Refresh native stock after import](#refresh-native-stock-after-import)
+- [Share one authentication across an endpoint collection](#share-one-authentication-across-an-endpoint-collection)
 
 ## Copy an integration activity between installs
 
@@ -165,6 +166,10 @@ partly stale even when every activity succeeds and the committed rows are correc
 measured path, product/base-unit reads could be fresh while alternate units and the
 computed availability row retained older amounts. Import completion is not cache completion. [dw 10.29.8]
 
+The in-job alternative, measured on 10.30.8, is the activity's own Cache tab naming the stock
+service classes: [dw-integration-framework](../../dw-integration-framework/SKILL.md)
+(`provider-behaviour.md`, `job-file-format.md`). The refresh below stays the out-of-band repair.
+
 **Surface: Management API.** Discover the actual storage type with `GetServiceCaches`, then
 call `POST /admin/api/CacheInformationRefresh` with
 `{"CacheTypeName":"Dynamicweb.Ecommerce.Stocks.StockUnitService"}` after the complete stock
@@ -186,3 +191,27 @@ One StockUnitService refresh restored both native rows and live ViewModel render
 path; ProductService refresh and a host recycle were unnecessary. Inspect those separately
 only if actual reads still diverge. Preserve source and cart snapshots around UI checks:
 native order completion can decrement a selected unit's stock before the next ERP import.
+
+## Share one authentication across an endpoint collection
+
+In-product home: [dw-integration-framework](../../dw-integration-framework/SKILL.md), "Setting Up
+Activities via MCP Tools", Endpoints.
+
+MCP `save_integration_endpoint` stores inline authentication on that one endpoint
+(`Endpoint.EndpointAuthenticationId`); the collection keeps `EndpointCollectionAuthenticationId = 0`
+and no MCP tool writes it. An endpoint without its own authentication falls back to the
+collection's, so the in-product fix is the collection's authentication in Integration > Endpoints.
+Where that screen is not at hand, **SQL, local installs only**, after one endpoint has been saved
+with the authentication:
+
+```sql
+-- Read the authentication id the first endpoint received, then hand it to the collection.
+SELECT EndpointId, EndpointAuthenticationId, EndpointCollectionId FROM Endpoint;
+UPDATE EndpointCollection SET EndpointCollectionAuthenticationId = <authentication id>
+WHERE EndpointCollectionId = <collection id>;
+```
+
+**It owes an application recycle.** The collection is read through a cached service: measured on
+10.30.8, the sibling endpoints still answered 401 after the `UPDATE` and passed
+`test_integration_endpoint` only after the recycle, with one authentication row serving the whole
+collection.
