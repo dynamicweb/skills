@@ -130,6 +130,31 @@ copy, where they cost seconds:
 **Use the build time.** While the site builds, capture the brand (palette, fonts, logo, favicon:
 steps 4 and 7), so the first minutes on the new site are writes, not research.
 
+#### When the brand site refuses automated clients
+
+A capture that stops on HTTP 403 or bot protection stays stopped: no retry with another client.
+The next step is the owner's own browser.
+
+1. **Ask the owner for saved pages:** the home page, one listing and one product page, saved from
+   Safari as Web Archive (or from Chrome as "Webpage, Complete"), dropped in the account's inbox.
+   *Check:* three files, one per page type.
+2. **Unpack each archive into a folder of its own.** A `.webarchive` is a binary property list
+   holding the page HTML and every subresource (images, fonts, CSS, the logo SVG); measured at 70
+   to 100 subresources per page.
+
+   ```
+   python3 -I scripts/unpack_webarchive.py home.webarchive listing.webarchive product.webarchive --out <new folder> --apply
+   ```
+
+   Run it ([`../scripts/unpack_webarchive.py`](../scripts/unpack_webarchive.py)); it writes
+   `urls.json` mapping every file to its source URL. A Chrome save is already a folder.
+   *Check:* `urls.json` lists the page and its subresources, each file present.
+3. **Take the brand from the files, not from screenshots:** the palette from colour frequency in the
+   CSS, the fonts from its `@font-face` rules, the logo from the SVG, the product tiles (name, number,
+   price) from the listing HTML, imagery from the image subresources.
+   *Check:* palette, fonts, logo and at least ten images staged, each traceable through `urls.json`
+   to its page URL.
+
 **When the site is up, use the two scripts, not your own.** The site's MCP server was registered
 after this session started, so its tools are not loaded here: call them with
 [`../scripts/Invoke-DwDemoMcp.ps1`](../scripts/Invoke-DwDemoMcp.ps1) from the demo root

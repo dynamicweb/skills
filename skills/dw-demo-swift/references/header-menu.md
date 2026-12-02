@@ -140,6 +140,17 @@ Every Swift demo inherits carets/hover/reachable-dropdowns with zero per-demo CS
 at `theme-default`; only re-author the three truths below if building a bespoke skin that cannot
 use it.
 
+**A header row's colour scheme recolours its text, not its band.** Set to `dark` with MCP
+`save_grid_rows` `colorSchemeId`, a header row's links turn white while the section's computed
+`backgroundColor` stays `rgba(0, 0, 0, 0)`: white text on a white header. Measured on all three
+header rows; a plain `brand.css` rule painting that section loaded and parsed but did not win, and
+only `!important` painted it [dw 10.30.8 · swift 2.5.0]. To make a header row a coloured bar, set the scheme for
+the text and paint the section in `brand.css` with `!important`. The category menu row needs
+neither on `theme-default` 2.11.0 and later: the theme paints that band itself when the row carries
+no scheme of its own, so set `--td-menubar-bg` in `brand.css` instead.
+*Check:* the computed `backgroundColor` of that header section equals the scheme background, and
+the nav links on it reach 4.5:1.
+
 ## Platform truth 1 (LRN-nav-03): the Popper-gap bridge
 
 Hover opens the dropdown, but moving the mouse **down** toward it closes the panel mid-travel —

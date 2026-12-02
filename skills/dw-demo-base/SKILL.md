@@ -4,7 +4,7 @@ type: flow
 group: demo
 mcp: required
 dynamo: false
-compatibility: Requires PowerShell 7.x; scripted local builds need Windows, Git, .NET 10 SDK and SQL Server with Windows authentication; the admin-shell driver also needs Node.js 20+ with Playwright + Chromium
+compatibility: Requires PowerShell 7.x; scripted local builds need Windows, Git, .NET 10 SDK and SQL Server with Windows authentication; the admin-shell driver also needs Node.js 20+ with Playwright + Chromium; the web-archive unpacker needs Python 3.12+
 description: 'Set up DW10 demos and build orchestration; baseline loading belongs to sister skills. Use FIRST for local/hosted demos, MCP connection/TLS failures, platform pinning, customisation audits, the native /demo:* commands, and branded-demo path choice.'
 ---
 
@@ -197,6 +197,7 @@ For release-pinned function coverage and equivalent read-only check bindings, us
 | [Remove-SwiftVendorBoilerplate.ps1](scripts/Remove-SwiftVendorBoilerplate.ps1) | Dry-run by default; `-Apply` rewrites stock vendor boilerplate in Swift items + module settings, backing originals up | Content-matched debrand of the stock phrases (pii-sweep Rule 2); cookie names untouched by construction; lists the manual-pass remainder. Local installs only |
 | [Test-DwDemoStoryline.ps1](scripts/Test-DwDemoStoryline.ps1) | Read-only (optionally writes a JSON result file) | The consumer self-check, not a gate: every storyline page answers 200 and carries no placeholder copy in its VISIBLE TEXT, and every persona signs in with the session proved to BE that persona. Zero probes is FAIL. Secrets from the environment or a secrets file, masked in every line. Its hermetic Pester suite is [scripts/tests/Test-DwDemoStoryline.Tests.ps1](scripts/tests/Test-DwDemoStoryline.Tests.ps1) |
 | [Invoke-DwDemoMcp.ps1](scripts/Invoke-DwDemoMcp.ps1) | `-List` and `-Schema` read-only; `-Call` writes whatever the tool writes | One command-line entry to a site's MCP endpoint when the session's client never loaded that server: connection from `-BaseUrl` + the key in `$env:DW_MCP_TOKEN` (`-TokenEnv`), else the `dw-demo-*` server in `.mcp.json`; tool list with `-Filter`, input schema, one call printed as JSON (a tool error exits 1 with its own message). The key is never printed or on an argument list. Over `Dw.Api.psm1`; hermetic tests in [scripts/tests/Invoke-DwDemoMcp.Tests.ps1](scripts/tests/Invoke-DwDemoMcp.Tests.ps1) |
+| [unpack_webarchive.py](scripts/unpack_webarchive.py) | Dry run by default; `--apply` writes the unpacked files and `urls.json` to a new folder | Saved Safari web archives of a brand site that refuses automated clients, unpacked with each file mapped to its URL; hermetic test [scripts/tests/unpack_webarchive.Tests.ps1](scripts/tests/unpack_webarchive.Tests.ps1) |
 | [admin-shell-driver.mjs](scripts/admin-shell-driver.mjs) | Read-only by default; `gridEditCell` writes one cell behind a read-back/abort guard | The five DW 10.28 admin-shell Playwright guards as an importable module plus a small CLI. The rules stay in [references/browser-automation.md](references/browser-automation.md) — this is the how. Node.js 20+ with Playwright |
 
 

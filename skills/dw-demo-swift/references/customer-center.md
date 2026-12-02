@@ -462,8 +462,13 @@ persona impersonates DC buyers.
 
 **On an area configured `AnonymousUsers="cart-price"`, the PLP and PDP render an EMPTY
 `<div data-dw-itemtype="swift-v2_productprice">` to anonymous visitors**: no price, no explanation, no
-sign-in call to action, so a prospect sees products with no commercial surface at all. This is not a
-misconfiguration to chase. `Swift-v2_ProductPrice.cshtml` computes
+sign-in call to action, so a prospect sees products with no commercial surface at all (with
+`theme-default`'s `PriceWithSignIn` template: a "Sign in for price" badge on every row). **A B2C demo
+clears the setting instead:** the storefront surface layer's area ships `cart-price`, so set
+`AnonymousUsers` to `""` on `Swift-v2_Master` with `set_item_field_values`; measured on a signed-out
+listing, the locked rows went from 11 to 0 and the prices from 0 to 11 [dw 10.30.8 · swift 2.5.0]. The generated
+product-page feature and FAQ copy can still speak of account prices; grep the served page for it. For a
+B2B demo that keeps the setting, this is not a misconfiguration to chase. `Swift-v2_ProductPrice.cshtml` computes
 `hidePrice = anonymousUsersLimitations.Contains("price") && anonymousUser`, wraps its ENTIRE body in
 `@if (product is object && !hidePrice && …)`, and the only `else` branch is
 `else if (Pageview.IsVisualEditorMode)`. **There is nothing to configure — the call to action has to be

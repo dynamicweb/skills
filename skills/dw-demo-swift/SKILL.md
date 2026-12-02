@@ -100,6 +100,7 @@ Each row is a trap a build rediscovered although its reference carried it. Match
 | The first Replace dry run counts fewer entries than the staged predicates | Manifests clobbered by a per-layer copy. [deserialize-flow.md](references/deserialize-flow.md) §3 |
 | Deserialize fails `Invalid column name` / `Invalid object name 'ItemType_*'` | Item-type XMLs staged onto a running host: restart. deserialize-flow.md §3 step 3 |
 | `/` or `Default.aspx?ID=<new page>` renders the old area; culture, shop name or default language reverted | deserialize-flow.md §7: deactivate the superseded area; rebind the locale |
+| B2C demo: every price reads "Sign in for price" signed out | The storefront surface's area ships `AnonymousUsers` = `cart-price` (B2B). Clear it on `Swift-v2_Master` with `set_item_field_values`; check a signed-out listing shows a price per row. [customer-center.md](references/customer-center.md) "Stock Swift renders NOTHING" |
 
 ## Where to find things
 

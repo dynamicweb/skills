@@ -11,6 +11,7 @@
 - [The Tier-0 motion for a customer re-skin: net-new PAIRS, stock scheme ids](#the-tier-0-motion-for-a-customer-re-skin-net-new-pairs-stock-scheme-ids)
 - [Hand-editing a generated Style asset — edit the `.json` model too](#hand-editing-a-generated-style-asset--edit-the-json-model-too)
 - [Webfonts arrive as an `@import` INSIDE the generated Typography sheet](#webfonts-arrive-as-an-import-inside-the-generated-typography-sheet)
+- [Bump the theme on a delivered demo](#bump-the-theme-on-a-delivered-demo)
 - [When to use this vs `<customer>_custom.css`](#when-to-use-this-vs-customer_customcss)
 - [Cross-references](#cross-references)
 
@@ -70,8 +71,12 @@ see [`header-menu.md`](header-menu.md)):
     ├── System\Styles\Typography\default.{json,css}     ← typography
     └── Templates\Designs\Swift-v2\Custom\
         ├── default_custom.css                          ← Tier-1 CSS incl. the header-nav affordance core
+        ├── brand.css + brand.tokens.json               ← the brand slot: the demo's own, never overwritten
         └── DefaultHeadInclude.cshtml                   ← head include (fonts, meta)
 ```
+
+`layer.json` `files[]` is the full list (it also carries a wordmark slot and a few inert paragraph
+templates); its `placeholders[]` says which files a demo rewrites.
 
 To stage for a new demo, overlay the theme layer's `files/` onto the host — it already sits at the
 right sub-paths:
@@ -108,16 +113,15 @@ Tier-1 token block — so the gate belongs in the deserialize flow
 ([`deserialize-flow.md`](deserialize-flow.md)) and the missing `Custom/default_custom.css` is a FAIL,
 not a polish item.
 
-**The field holds ONE path, and `default_custom.css` is registered from inside the default include.**
-Pointing `CustomHeadInclude` at a customer head include therefore *unloads* `theme-default`'s Tier 1
-unless the customer include registers it again — the natural reading, point the field at the customer
-include and expect both sheets, loses the theme silently and with no error. The customer include carries
-**both** `AddStylesheet` calls, in the load order the Tier-0 motion below prescribes
-(`default_custom.css` first, `<customer>_custom.css` second). Assert on the served head: five sheets,
-the two `Custom/` sheets last and in that order.
+**The field holds ONE path, and every `Custom/` sheet is registered from inside the default include**:
+`default_custom.css`, then each add-on sheet, then the brand slot `brand.css`. Pointing
+`CustomHeadInclude` at a customer head include therefore *unloads* all of them, silently and with no
+error. Keep the field on `DefaultHeadInclude.cshtml` and write the brand rules into `Custom/brand.css`,
+which already loads last ([`re-skin.md`](re-skin.md) naming rule). Assert on the served head:
+`default_custom.css` links before `brand.css`, and both after the three Style-asset sheets.
 
 For a customer re-skin, leave `theme-default`'s files as staged and add the customer's own Styles
-JSON+CSS pairs plus `<customer>_custom.css` on top ([`re-skin.md`](re-skin.md)); hand-edit patterns
+JSON+CSS pairs plus the rewritten `brand.css` on top ([`re-skin.md`](re-skin.md)); hand-edit patterns
 and Area-column wiring follow [`component-system-and-reskin.md`](../../dw-swift-building/references/component-system-and-reskin.md) §7.
 
 ## The Tier-0 motion for a customer re-skin: net-new PAIRS, stock scheme ids
@@ -235,6 +239,51 @@ the DNS/TLS portion and leaves the serialisation intact.
   widths per weight, element geometry, and the browser's loaded-face list before and after — on the run
   that produced this rule, 13 self-hosted woff2 files reproduced all five weights plus the mono face
   byte-identically on every measure.
+
+## Bump the theme on a delivered demo
+
+A newer `theme-default` reaches a delivered demo by file, never by a second full stage: a full
+`files/` copy overwrites the demo's own `brand.css`, `brand.tokens.json` and any Style pair the brand
+pass wrote in place. The rule is one sentence: **replace a host file only when it is still identical
+to the layer version the demo was delivered with.** This is the one pass that moves the Distribution
+checkout after scaffold; it records the new stamp itself (step 6).
+
+1. **Pin both versions.** *Old* is the Distribution SHA recorded in `CUSTOMISATIONS.md` at delivery;
+   *new* is the gate-proven `main` after `git -C $dist pull --ff-only origin main`. *Check:* the two
+   `layer.json` `version` values differ, and the new `swiftVersion` is the demo's Swift.
+2. **Back up** every host file the new `layer.json` `files[]` names into the demo's `notes\` folder.
+   *Check:* the backup holds one file per listed path present on the host.
+3. **Classify each path** by comparing the host file with both layer versions (the snippet below).
+   `Custom/brand.css` and `Custom/brand.tokens.json` are **never** replaced: they are the site's own.
+   *Check:* every path lands in exactly one of `current`, `replace`, `new`, `site-owned`.
+4. **Copy only `replace` and `new`** from the new layer's `files/`. A `site-owned` file (the demo
+   changed it, a palette written into the `default` group for example) stays and is reported; a path
+   the new version dropped is reported, not deleted. *Check:* re-run the classification; every copied
+   path now reads `current`.
+5. **Read the theme `CHANGELOG.md` between the two versions for new brand tokens** (2.11.0 added the
+   `--td-menubar-*` set for the menu band) and set in `brand.css` the ones the brand needs. *Check:*
+   each new token is either set in `brand.css` or recorded as left at the theme value.
+6. **Record the new layer version and Distribution SHA** in `CUSTOMISATIONS.md` as the new stamp.
+7. **Measure again**: the served-head gate above, then the demo's full measure. *Check:* no leg that
+   passed before the bump fails after it.
+
+```powershell
+$layer = 'layers/theme-default'   # run from the demo root; $dist, $old, $new and $files are yours
+$paths = (git -C $dist show "${new}:$layer/layer.json" | ConvertFrom-Json).files
+foreach ($p in $paths) {
+  $onHost = Join-Path $files $p
+  $class = if ($p -match '^Templates/Designs/Swift-v2/Custom/brand\.(css|tokens\.json)$') { 'site-owned' }
+    elseif (-not (Test-Path $onHost)) { 'new' }
+    else {
+      # --path applies the checkout's line-ending filter, so a CRLF host copy hashes like its blob
+      $h = git -C $dist hash-object --path "$layer/files/$p" $onHost
+      if ($h -eq (git -C $dist rev-parse -q --verify "${new}:$layer/files/$p")) { 'current' }
+      elseif ($h -eq (git -C $dist rev-parse -q --verify "${old}:$layer/files/$p")) { 'replace' }
+      else { 'site-owned' }
+    }
+  [pscustomobject]@{ path = $p; class = $class }
+}
+```
 
 ## When to use this vs `<customer>_custom.css`
 
