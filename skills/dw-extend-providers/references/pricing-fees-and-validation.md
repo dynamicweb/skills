@@ -143,8 +143,11 @@ public class FutureDateRule : Rule
 
 Wiring is two rows, in `EcomValidations` (the field, its group and its type — `CustomOrderField` for
 a custom order field) and `EcomValidationRules` (the validation id plus the rule's type name).
-Neither table has an MCP tool or a Management API verb, so this is `SQL`, **local-install only**, and
-the rows are read at validation time rather than cached, so nothing is owed beyond the write itself.
+No MCP tool reaches either table. The Management API updates existing rows (`ValidationSave`,
+`ValidationRuleSave`); whether its Save commands create new rows is not measured yet, so new rows are
+`SQL`, **local-install only**. Both paths are in
+[`recipes-commerce.md`](../../dw-data-access/references/recipes-commerce.md) "Writing `EcomValidation*` rows".
+The rows are read at validation time rather than cached, so nothing is owed beyond the write itself.
 
 **Write `EcomValidationRules.ValidationRuleType` assembly-qualified.** `Rule.Create` resolves it
 through `AddInManager.GetInstance<Rule>(typeName)`, which takes the deterministic `Type.GetType` path

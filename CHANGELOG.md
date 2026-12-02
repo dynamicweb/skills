@@ -3,6 +3,13 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.4]
+
+- `dw-commerce-orders` and `dw-demo-swift`: `updateorderlines` skips a posted quantity of 0, so a cart line is removed through its own delete link; the text that said to zero the line is corrected.
+- `dw-data-access`, `recipes-commerce.md`: existing order validation rows and rules are writable through the Management API (`ValidationSave`, `ValidationRuleSave`); creating new rows that way is an open question and SQL stays the route for them. `checkout-configuration.md` and `pricing-fees-and-validation.md` no longer say SQL only.
+- `dw-commerce-orders`, `checkout-configuration.md`: two numbered recipes with asserts, a server-side checkout guard without compiled code and a charge as its own order line.
+- `dw-commerce-orders`: the order mail subject is the cart app's setting with three placeholders (`order-notifications.md`); a consolidated payment counts as paid only when it is complete (`order-lifecycle.md`).
+
 ## [6.13.3]
 
 - `dw-demo-pim`, `canonical-setup-order.md`: step 7a gives each data model its own tab on the product edit screen (payload keys in `screen-authoring.md`), and step 15a makes a kit findable from one of its parts; both carry an assert. New trap rows: pass the Images category id to `add_product_image`, and add dashboard widgets before removing the old ones.
