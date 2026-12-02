@@ -27,8 +27,14 @@
         the local target area, instead of relying on the target area id matching
         the id the layer was serialized from.
     Asserts, per mode: the merged entry count equals the sum of the layers' entries
-    minus replace overrides, and every file a manifest names exists (in the layer
-    before the copy, under SerializeRoot after it). A failed assert exits 1.
+    minus replace overrides, and every file a manifest names is in the COMPOSED
+    tree (in the plan before the copy, under SerializeRoot after it). A failed
+    assert exits 1.
+      - FRAME FILES: a feature layer's manifest may name the area and ancestor page
+        documents (and templates.manifest.yml) that another composed layer ships,
+        as the Distribution validator allows. The file check therefore runs on the
+        union of every composed layer's files, never per layer: a per-layer check
+        refuses a valid edition.
 
     Item-type XMLs and templates are NOT staged here (they do not collide the same
     way); the owning reference stages them, then owes a host restart before the
@@ -124,6 +130,7 @@ foreach ($mode in $modes) {
     $st = @{
         entries = [System.Collections.Generic.List[object]]::new(); index = @{}; owner = @{}
         exclF = [ordered]@{}; exclX = [ordered]@{}; fileOwner = @{}; sum = 0; overrides = 0; layers = [ordered]@{}
+        named = [System.Collections.Generic.List[object]]::new()
     }
     foreach ($name in $Layer) {
         $src = Join-Path (Join-Path $layersDir $name) $mode
@@ -136,9 +143,7 @@ foreach ($mode in $modes) {
             Merge-ExcludeMap $st.exclF $man.excludeFieldsByItemType
             Merge-ExcludeMap $st.exclX $man.excludeXmlElementsByType
             foreach ($e in @($man.entries | Where-Object { $_ })) {
-                foreach ($f in @($e.files)) {
-                    if ($f -and -not (Test-Path -LiteralPath (Join-Path $src $f) -PathType Leaf)) { $failures.Add("$name/$mode manifest names a missing file: $f") }
-                }
+                foreach ($f in @($e.files)) { if ($f) { $st.named.Add([pscustomobject]@{ Layer = $name; File = "$f" }) } }
                 Set-EntryArea $e
                 $id = "$($e.entryId)"
                 if ($mode -eq 'replace' -and $id -and $st.index.ContainsKey($id)) {
@@ -166,6 +171,16 @@ foreach ($mode in $modes) {
             }
             $st.fileOwner[$rel] = $name
             $copies.Add([pscustomobject]@{ From = $file.FullName; To = Join-Path (Join-Path $SerializeRoot $mode) $rel })
+        }
+    }
+    # Pre-copy file assert on the composed tree: a named file must be staged by SOME
+    # composed layer in this mode, not necessarily by the layer whose manifest names it.
+    $cmp = if ($IsWindows) { [System.StringComparer]::OrdinalIgnoreCase } else { [System.StringComparer]::Ordinal }
+    $staged = [System.Collections.Generic.HashSet[string]]::new($cmp)
+    foreach ($rel in $st.fileOwner.Keys) { [void]$staged.Add(($rel -replace '\\', '/')) }
+    foreach ($n in $st.named) {
+        if (-not $staged.Contains(($n.File -replace '\\', '/').TrimStart('/'))) {
+            $failures.Add("$($n.Layer)/$mode manifest names a file no composed layer stages: $($n.File)")
         }
     }
     if ($st.entries.Count -ne ($st.sum - $st.overrides)) {

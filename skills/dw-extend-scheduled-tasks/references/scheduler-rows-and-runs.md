@@ -292,7 +292,7 @@ indistinguishable from "this platform records no exceptions". On one solution th
 files and eight `ERROR` lines that nothing else on the build had ever surfaced, including a SQL
 login timeout that killed a task execution outright.
 
-Two more things about that stream:
+Three more things about that stream:
 
 - **A per-run log is three lines** — `task execution started`, `Method <addin>.Run returned: True`,
   `task execution finished` — with no row counts. Row counts for an Integration activity live
@@ -302,3 +302,13 @@ Two more things about that stream:
   category**, so its failures read as task failures until you read the message. Its presence is also
   easy to miss from the other direction: looking for an OS scheduled task and finding none does not
   mean the solution has no keep-alive.
+- **After an IIS app-pool recycle the scheduler can stay stopped until the next app start.** Measured
+  with pool `startMode AlwaysRunning` and an overlapped scheduled recycle [dw 10.29.8]: the daily rollup
+  shows the last task start just before the recycle, then
+  `ERROR KeepAliveService url: <site>/keepalive error: A task was canceled.`, and no further start.
+  MCP `get_scheduled_tasks` reads `lastRunState: HasNotRunAsItShould` with `nextRun` in the past on
+  every enabled task. Requests to `/Admin` and MCP calls into the new worker did not restart it; one
+  more pool recycle did, and the first task started a minute later. Whether a stock site reproduces it
+  is not measured. Before a run that relies on scheduled tasks, read `get_scheduled_tasks` and treat
+  `HasNotRunAsItShould` on an enabled task as this state: recycle the pool once, then read it again
+  until `lastRun` advances.

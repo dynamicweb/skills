@@ -470,6 +470,9 @@ now-empty page or it renders as just header+footer.
   actually has translation rows in `EcomProductTranslation`. Bridging is two-step.
 - **LanguageSelector shows only one language.** It lists only areas with `AreaActive=1` AND
   `AreaMasterAreaId = (current area's master)`. Flip `AreaActive=1` after creating the sibling.
+- **A Swift website fails on a culture with no region id** (en-DK, for one) [swift 2.5]. The shipped
+  `Swift-v2_Preferences/Offcanvas.cshtml` builds `new RegionInfo(Pageview.Area.CultureInfo.LCID)`.
+  Choose a culture that maps to a region, or carry a net-new copy of that template that guards the call.
 - **URL slug collides.** Two siblings with the same `AreaUrlName` route the second to 404. Pick
   distinct slugs.
 - **Page-count drift.** New master pages land **unpublished** on the layer (default "Unpublish new
