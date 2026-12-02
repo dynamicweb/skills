@@ -329,7 +329,11 @@ A translation write needs a row to write into, and the two creates work differen
   ActivateNewLanguages:true, CopyMainProduct:true, RemoveExistingLanguages:false, VariantId:""}}`. Assert
   the expected language-row count after any create that is meant to be multilingual, before attempting
   translation. (MCP `add_products_to_language` is the tool-side equivalent: it CREATES the layers and
-  does not populate them.)
+  does not populate them.) **The rows it creates are empty in the language-independent columns too**
+  [dw 10.30.8]: price 0, no number, no stock and no pictures, with no detail rows and no category field
+  values in the new language, and a storefront in that language listed none of the products until those
+  columns and rows were filled from the default-language rows and the index was rebuilt. Read the new
+  language's rows back and assert a non-empty number and a price before any storefront check.
 - **`ProductCatalogGroupSave` cannot CREATE a catalogue-group language row.** It is an UPDATE path only:
   it resolves the target through `Dynamicweb.Ecommerce.Products.GroupService` keyed on
   (GroupId, LanguageId), and when no row exists for that language the resolve misses, the handler falls
