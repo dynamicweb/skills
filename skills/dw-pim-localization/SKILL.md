@@ -114,7 +114,23 @@ The Grid Edit view also supports editing language version fields. Open the produ
 
 When creating language versions (via "Add languages"), you can assign the new language versions an initial **workflow state**. This integrates localization with the PIM workflow — for example, a German language version can start in a "Needs Translation" state and move to "Approved" when ready.
 
-See [dw-pim-workflow](../dw-pim-workflow) for workflow setup.
+**The state is stored per language row, and is editable per language only once its field says so.**
+`ProductWorkflowStateId` is a standard field with language editing off, so a language version shows the
+default language's state, and a per-language state write is refused ("language editing is disabled").
+A per-language review status ("machine translated, to review") is built in this order
+[dw 10.30.8 · mcp 0.6.3-BETA]:
+
+1. **A workflow container exists.** No MCP tool creates one; `get_workflow_states` lists the containers
+   with their states. Without one, create it in the admin UI ([dw-pim-workflow](../dw-pim-workflow)).
+2. **States** with `create_or_update_workflow_states`, carrying that container's `workflowId`.
+3. **Unlock the field**: `update_product_fields {fieldId: "ProductWorkflowStateId", allowChangesAcrossLanguages: true}`.
+4. **Set the state on the language row**: `patch_products_safe` with `id`, `languageId` and `workflowStateId`.
+5. **The worklist**: a shared query `WorkflowState` Equal the state id with a `System.Int32` constant
+   (a string-typed constant matches nothing, see [dw-search-indexing](../dw-search-indexing/SKILL.md)),
+   AND `LanguageID` Equal the language.
+
+Assert: the query returns exactly the language rows in that state, and reading the product with the
+default `languageId` shows its state unchanged.
 
 ## Per-language completeness
 

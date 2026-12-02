@@ -119,7 +119,12 @@ behind every surprise in this family, `WorkflowUserSave` dropping `UserId` inclu
 Reaching for a `Content.UI` verb expecting PIM behaviour is why `WorkflowUserSave` looks like it should
 bind a PIM persona. It drives `AccessWorkflow` rows instead.
 
-**The workflow CONTAINER is write-inert on 10.28.4; the workflow FEATURE is not.** Measured on two hosts:
+**The short-named container verbs are write-inert; the workflow FEATURE is not.** The short names
+`WorkflowSave` and `WorkflowDelete` resolve to the content workflow's commands, not the PIM ones in the
+table above; addressed by its full type name the PIM save command does create the container
+[dw 10.30.6], see [dw-data-access](../../dw-data-access/SKILL.md) `recipes-pim.md` "The PIM workflow
+container and the data-model group save". No MCP tool creates it [mcp 0.6.3-BETA]. The short names,
+measured on two 10.28.4 hosts:
 
 - **`WorkflowSave` creates nothing and renames nothing.** It answers
   `200 {"status":"ok","message":"Saved successfully"}` and returns an **incrementing** id (3, then 4 on
@@ -146,9 +151,8 @@ bind a PIM persona. It drives `AccessWorkflow` rows instead.
 - **`WorkflowNotificationSave`** round-trips its recipient user ids into
   `WorkflowNotification.WorkflowNotificationUsers`.
 
-So a workflow can be fully built INSIDE an existing container while the container itself cannot be
-created, renamed or deleted through the API. Plan for reusing a shipped container (its label stays
-whatever it shipped as, which is a visible demo artefact) or for a one-click admin-UI rename, and
+So a workflow can be fully built INSIDE an existing container while the short-named verbs cannot
+create, rename or delete the container. Create it in the admin UI or through the full type name above, and
 **assert every workflow claim in SQL**: `SELECT COUNT(*) FROM Workflow WHERE …` after any step that
 claims to have created one, and `SELECT * FROM WorkflowState` / `WorkflowGoToState` after the state
 writes. The 200 is affirmatively misleading here, so it is not evidence.

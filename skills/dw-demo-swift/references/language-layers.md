@@ -15,6 +15,7 @@
 - [A master-layer `ParagraphSave` writes THROUGH to the language layers](#a-master-layer-paragraphsave-writes-through-to-the-language-layers)
 - [The recycle bin is keyed to the MASTER row, and `totalCount` always reads 0](#the-recycle-bin-is-keyed-to-the-master-row-and-totalcount-always-reads-0)
 - [`Translations.xml` keys are case-sensitive — and the shipped file carries case-variant pairs](#translationsxml-keys-are-case-sensitive--and-the-shipped-file-carries-case-variant-pairs)
+- [A header language switch that keeps the product, search, order and checkout step](#a-header-language-switch-that-keeps-the-product-search-order-and-checkout-step)
 - [Demo judgement — localize the demo path, not the whole site](#demo-judgement--localize-the-demo-path-not-the-whole-site)
 - [Cross-references](#cross-references)
 
@@ -48,7 +49,7 @@ runs the fixes in order; this table is the evidence and the how [dw 10.30.8 · s
 |---|---|---|
 | A protected page (customer center) answers 200 to an anonymous visitor; a buyer sees the account-admin section | `UnifiedPermission` rows are keyed by entity id and not copied: master page with rows, layer copy with zero | Mirror per [SECURITY](#security--an-areacopy-publishes-every-protected-page-in-the-new-layer). Measured: the anonymous customer center went from 200 to 302 after the copy |
 | The product group menu links into the other language's shop URLs | `Page.PageNavigationProductPage` is copied unchanged: the copy still says `Default.aspx?Id=<source shop page>` | Set it to the page's own id on every layer page with `PageNavigation_UseEcomGroups = 1`, then recycle ([both settings](#localised-ecom-urls-need-both-settings-on-the-layers-shop-page)). Assert: no href on the layer's home page starts with another language's prefix |
-| The shop page lists no products; product rows in the language have an empty number | `add_products_to_language` creates rows with price 0 and no number, stock or image columns, and no `EcomDetails` or `EcomProductCategoryFieldValue` rows for the language | Copy those columns and rows from the default-language rows, then rebuild the product index. The measured copy was SQL (local installs only); whether `update_products` with the language id writes these columns was not measured. Assert: zero rows in the language with an empty `ProductNumber`; the shop page lists products with prices and pictures |
+| The shop page lists no products; product rows in the language have an empty number | `add_products_to_language` creates rows with price 0 and no number, stock or image columns, and no `EcomDetails` or `EcomProductCategoryFieldValue` rows for the language | Copy those columns and rows from the default-language rows, then rebuild the product index. The measured copy was SQL (local installs only). `patch_products_safe` with the language id writes the number, but one sent straight after the add answered succeeded and did not land, so read back and repeat ([translation-mechanics.md](../../dw-pim-localization/references/translation-mechanics.md#minting-the-language-row-comes-first-and-a-400-unable-to-load-query-parameters-means-the-row-is-missing)); price, stock and image columns through the tools were not measured. Assert: zero rows in the language with an empty `ProductNumber`; the shop page lists products with prices and pictures |
 | Shipping or payment names in the source language, or methods missing at checkout | Methods need a translation row per language and a relation to the new country | After the ecom language binding, MCP `save_shipping_method_translation` and `save_payment_method_translation` per method. Assert: checkout on the layer lists every method by its translated name |
 | Swift labels stay English | The shipped `Translations.xml` carries da-DK (2,223 keys), en-GB, en-US, nb-NO and nl-NL (1,351 of 2,251 keys); no fr-FR, sv-SE or de-CH [swift 2.5.0] | Add the culture's rows for the keys the demo pages render ([editing rules](#translationsxml-keys-are-case-sensitive--and-the-shipped-file-carries-case-variant-pairs)). Assert: a fetched product page shows the translated add-to-cart label |
 | `/<culture>/home` answers 404 | Layer pages take their URL from the translated page name (the home page answered at `/da-dk/forside`) | Read the layer's URLs from its pages; never compose them from the master's |
@@ -254,6 +255,27 @@ time, which is why it must stay additive and why DW must retain write access to 
 `Move-Item`-loses-the-ACE hazard, are in
 [`../../dw-demo-hosted/references/online-mode.md`](../../dw-demo-hosted/references/online-mode.md)
 "Never `Move-Item` over a file in a DW-managed folder".
+
+## A header language switch that keeps the product, search, order and checkout step
+
+A language version gets no switch in its header, and the stock `Swift-v2_LanguageSelector` lands on the
+counterpart page but loses the product, group and checkout step
+([dw-content-modelling](../../dw-content-modelling/references/language-layers.md) "The Swift OOTB
+language switcher"). The method that kept them, as a content-layout template on the stock paragraph
+[dw 10.30.8 · swift 2.5.0]:
+
+| Concern | What worked |
+|---|---|
+| Target page | layer to master: `Page.MasterPageId`; master to layer: `Services.Pages.GetPageIDByMasterID(masterPageId, targetAreaId)` |
+| Entity | carry `Request.QueryString` minus `ID`, `AreaID`, `LayoutTemplate` and cart commands; on a friendly URL the query string still exposes `ProductID` / `GroupID` |
+| Checkout step | carry the posted `CartV2.GotoStep<n>` key as `?CartV2.GotoStep<n>=1`, which the cart app honours on a GET (steps 2 and 3 verified); then `history.replaceState` removes it, because the checkout form has no action and would post back with the stale step |
+| Placement | put the paragraph in the master's desktop and phone header pages; the layer copies follow. The header grid change shows only after an app pool recycle |
+| Phone header | the phone header row is full, and a switch there wraps the account icon: a `6ColumnsFlex` row with `gapX` 2, showing only the target language as one 44 px pill, fits at 360 and 390 px |
+
+Assert, signed in, desktop and phone, both directions: on a product page, a product list, search, the
+cart, each checkout step, an order detail and the profile, the switch lands on the counterpart in the
+other language with the same `ProductID`, search term, order id or active checkout step; at 360 px the
+phone header has no wrapped row.
 
 ## Demo judgement — localize the demo path, not the whole site
 

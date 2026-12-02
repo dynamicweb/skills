@@ -182,7 +182,10 @@ buyer controls live in [`dw-commerce-b2b`](../../dw-commerce-b2b/SKILL.md) (`dc-
 under "Contract prices").
 
 **Lowest matching price wins**, rather than a scope priority. A lower applicable account/group
-amount beats the all-customers price. Keep variant rows precise: a row with an empty variant ID
+amount beats the all-customers price. The same rule makes an **uplift** ineffective: a user-group row
+at 1.20 times the list price and a second shop's rows at 1.35 times saved, and the unscoped list row
+stayed the matched price for both [dw 10.30.9 · mcp 0.6.3-BETA]. A higher price for one audience therefore needs the
+lower row to stop matching that audience (scope it to the others) or a price provider. Keep variant rows precise: a row with an empty variant ID
 matches every variant and can undercut their individual terms. Write group/quantity rows per
 variant and assert each actual signed-in cart.
 
@@ -201,7 +204,7 @@ The calls that write a product's prices and read them back by natural key:
 |---|---|---|
 | Find a product by number | `get_products_by_sku {skus: [<number>], languageId}` | `data[]` rows `{id, number, variantId: "", languageId, defaultPrice}`; one row per language layer and variant |
 | Default price | `patch_products_safe {products: [{id, languageId, defaultPrice}]}` | only the members given are written; read back with `get_products_by_sku` |
-| Price rows | `save_prices {prices: [{productId, currencyCode, quantity, amount, userGroupId \| userCustomerNumber}]}`; with `id` it updates that row | `get_prices_by_product_id {productId}` returns `data[]` rows `{id, productId, currencyCode, quantity, amount, isWithVat, discountPercentage, priority}` plus each scope member that is set |
+| Price rows | `save_prices {prices: [{productId, currencyCode, quantity, amount, userGroupId \| userCustomerNumber}]}`; with `id` it updates that row. A new row takes no `id` (it is refused with "Leave Id empty" and the tool mints `PRICE<n>`): carry your own key in `externalId`. Creates and updates (a `validTo` closing an existing row, say) can share one call [dw 10.30.9 · mcp 0.6.3-BETA] | `get_prices_by_product_id {productId}` returns `data[]` rows `{id, productId, currencyCode, quantity, amount, isWithVat, discountPercentage, priority}` plus each scope member that is set |
 | Remove rows | `delete_prices {priceIds: [...]}` | |
 
 A price row's scope is the set of members it carries, and the read leaves out every null member

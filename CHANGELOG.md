@@ -3,6 +3,13 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.12]
+
+- `dw-pim-localization`, `dw-demo-pim`, `dw-demo-swift`: a new product language is created, unlocked and translated in that order, each step with an assert; a missing translation is shown as the platform shows it; translations can carry their own review status; the workflow container's creation path is stated correctly.
+- `dw-commerce-catalog`, `catalog-publishing.md`: a new price row takes no id (the caller's key goes in `externalId`), and lowest price wins cancels a group or shop price above the list price.
+- `dw-integration-framework`: a file source keeps the columns of the file present when the activity was created. `dw-demo-base`: the admin AI assistant is turned on through its settings commands.
+- `dw-demo-swift`: a header language switch that keeps the product, search, order and checkout step (Step L step 7), and a brand kit goes in through `Custom/brand.css` without repointing `CustomHeadInclude`. `dw-render-razor`: a style element inside a product list card renders as visible text.
+
 ## [6.13.11]
 
 - `dw-commerce-catalog`, `listing-and-stock.md`: deleting a stock location leaves its stock rows, and the product page keeps counting them; the SQL recipe is in `dw-data-access` `recipes-commerce.md`.

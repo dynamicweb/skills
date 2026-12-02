@@ -56,9 +56,10 @@ PIM-only demos can skip this step entirely — see `dw-demo-pim` for the blank-D
 1. **Ecom language**: bind the area's `ecomLanguageId` before any commerce name is written ([`dw-content-localization`](../dw-content-localization/SKILL.md)). Assert: `get_area_by_id` echoes it.
 2. **Permissions**: copy each layer page's master (`PageMasterPageId`) rows with `get_page_permissions` then `set_page_permissions`, plus the GridRow and Paragraph rows the master gates. Assert: equal owner/level pairs per page; anonymously, each protected layer URL redirects to the localised sign-in; a buyer sees no account-admin section in any language.
 3. **Product page**: set `PageNavigationProductPage` to the page's own id on every layer page with `PageNavigation_UseEcomGroups = 1`, then recycle. Assert: no href on the layer's home page starts with another language's prefix.
-4. **Products**: after `add_products_to_language`, copy number, price, stock, images, detail rows and category field values from the default-language rows; rebuild the product index. Assert: no row in the language has an empty `ProductNumber`; the layer's shop lists products with prices and pictures.
+4. **Products**: after `add_products_to_language`, copy number, price, stock, images, detail rows and category field values from the default-language rows, reading each write back (a patch sent straight after the add can answer succeeded and not land); rebuild the product index. Assert: no row in the language has an empty `ProductNumber`; the layer's shop lists products with prices and pictures.
 5. **Methods**: a translation per shipping and payment method, related to the new country. Assert: checkout on the layer lists each method by its translated name.
 6. **Swift labels**: add the culture's `Translations.xml` rows for the keys the demo pages render. Assert: a fetched product page on the layer shows the translated add-to-cart label.
+7. **Language switch**: place the selector in the master's desktop and phone headers with a same-entity template, then recycle ([method](references/language-layers.md#a-header-language-switch-that-keeps-the-product-search-order-and-checkout-step)). Assert: per page type, both directions, the switch keeps the product, search term, order and checkout step; no wrapped phone header row at 360 px.
 
 ## Always-on convenience: demo cheat-sheet page
 

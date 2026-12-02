@@ -39,7 +39,7 @@ Admin path: **Settings > Areas > Products > Productivity > Workflows**
 
 The workflow is now a container for states.
 
-Creating workflows or completion rules via MCP instead? See [references/completeness-and-workflows.md](references/completeness-and-workflows.md) for the `create_or_update_workflow_states` / `create_or_update_completeness_rules` payload schemas.
+No MCP tool creates the workflow container itself, so this admin step comes first; `get_workflow_states` reads it back with its states [mcp 0.6.3-BETA]. Creating the states or completion rules via MCP? See [references/completeness-and-workflows.md](references/completeness-and-workflows.md) for the `create_or_update_workflow_states` / `create_or_update_completeness_rules` payload schemas.
 
 ## Workflow States
 
