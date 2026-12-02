@@ -151,7 +151,8 @@ dropped by downstream consumers that flatten the family.
 
 ## Asset categories and BOM lines: `AssetCategorySave` and `ProductItemAdd`
 
-No MCP tool creates an asset category (`get_product_asset_categories` only reads them) or a BOM line. A
+No MCP tool creates an asset category (`get_product_asset_categories` only reads them), and before MCP
+0.6.3 none writes a BOM line (from 0.6.3, MCP `save_product_bom_items`; check `tools/list`). A
 Swift 2 product page whose media paragraphs bind named categories (`Images`, `Manuals`) and whose BOM
 paragraph reads the product's items renders those rows empty until both exist, and nothing but the
 paragraph settings names the dependency.

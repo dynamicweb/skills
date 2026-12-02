@@ -308,7 +308,8 @@ Three more things about that stream:
   `ERROR KeepAliveService url: <site>/keepalive error: A task was canceled.`, and no further start.
   MCP `get_scheduled_tasks` reads `lastRunState: HasNotRunAsItShould` with `nextRun` in the past on
   every enabled task. Requests to `/Admin` and MCP calls into the new worker did not restart it; one
-  more pool recycle did, and the first task started a minute later. Whether a stock site reproduces it
-  is not measured. Before a run that relies on scheduled tasks, read `get_scheduled_tasks` and treat
+  more pool recycle did, and the first task started a minute later. A stock site with preload off does
+  not reproduce it [dw 10.30.9]: nothing runs between the recycle and the first request, the tasks
+  resume on that request, and the `A task was canceled` line is the old worker stopping. Before a run that relies on scheduled tasks, read `get_scheduled_tasks` and treat
   `HasNotRunAsItShould` on an enabled task as this state: recycle the pool once, then read it again
   until `lastRun` advances.

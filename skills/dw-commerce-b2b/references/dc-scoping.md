@@ -88,6 +88,14 @@ those products by the delivery API product read, while the same product is serve
 a product in no assortment is served to both. Grant the account group (or a group it sits under)
 every assortment its buyers browse.
 
+The same holds for every role that signs in to the storefront, not only buyers [dw 10.30.8 ·
+swift 2.5.0]: a sales representative group with no grant on the public assortment saw an empty shop
+and a header without the product group menus, because once assortments are on every product is
+filtered out for a user whose groups hold no grant. `assign_permissions_to_assortment` for that group
+and `build_assortments` brought both back. Grant each storefront role group (sales representative,
+account admin) the assortments it browses, and assert signed in as each role that the shop lists
+products.
+
 **`check_assortment_product_access` answers `true` unconditionally, so it is not the gate.** Measured
 against a correctly built, active, permissioned assortment: `true` for an in-scope product, `true` for
 an out-of-scope product, `true` for a user holding no assortment at all, and `true` for anonymous —

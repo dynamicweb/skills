@@ -108,6 +108,15 @@ source** (one row per `EcomStockUnit`) and map it in the **same activity** as th
 one inbound run repairs both numbers in one pass. Any reset that restores stock restores both tables
 in one transaction for the same reason.
 
+**Deleting a stock location leaves its stock rows** [dw 10.30.8 · swift 2.5.0]. MCP
+`delete_stock_locations` removes the location and its translations, not its `EcomStockUnit` rows.
+Swift's product page builds its stock window from those rows (`ProductViewModel.StockUnits`), so it
+keeps the deleted location's quantity as the headline figure and counts locations with no name; a
+shop to stock location relation does not narrow that list. Assert after the delete that a product's
+stock window names only locations `get_stock_locations` returns. Removing the rows is out of product:
+[`recipes-commerce.md`](../../dw-data-access/references/recipes-commerce.md) "Stock rows of a deleted
+stock location".
+
 ## An unscoped price row carries stock location `0`, not `NULL`
 
 MCP price writes put **`0`** into `EcomPrices.PriceStockLocationID` when no stock location is

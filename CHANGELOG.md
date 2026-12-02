@@ -3,6 +3,15 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.11]
+
+- `dw-commerce-catalog`, `listing-and-stock.md`: deleting a stock location leaves its stock rows, and the product page keeps counting them; the SQL recipe is in `dw-data-access` `recipes-commerce.md`.
+- `dw-content-modelling`, `language-layers.md`: the URL prefix setting decides whether changing a website's culture moves its addresses; dates follow the culture; a second website made with `copy_area` keeps the source website's component pages and lists no products once the source gets a language version.
+- `dw-commerce-b2b`, `dc-scoping.md`: with assortments on, every storefront role group needs a grant, or that role sees no products and no product menu.
+- `dw-demo-swift`, `styles-assets.md`: a theme roll on a delivered demo leaves `System/Styles/` alone and only moves within one Swift release.
+- `dw-pim-modelling` and `dw-demo-pim`: BOM lines are written with `save_product_bom_items`; the tool registry lists the three BOM tools.
+- `dw-extend-scheduled-tasks`: a stock site with preload off resumes its scheduled tasks on the first request after a pool recycle.
+
 ## [6.13.10]
 
 - `dw-demo-base`: the customisations ledger template has two tables, `## Code` and `## Template, translation and configuration changes (not code)`. Only rows of the Code table count as custom code; the audit recipe in `customisations.md` stops counting at the second heading, so a dated row for a template copy no longer reads as a custom code file.
