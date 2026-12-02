@@ -56,6 +56,12 @@ onto dangling relation rows produces products that appear in groups they were ne
 Assert the sweep on counts: products, group relations, category field values and related-product rows
 back at their pre-delete baseline.
 
+**MCP `delete_stock_locations` removes the location and its translations and leaves its
+`EcomStockUnit` rows** [dw 10.30.8 · swift 2.5.0], which Swift's product page keeps counting in its
+stock window. The measured cleanup is `SQL` and a restart, in the `dw-data-access` skill's commerce
+recipe reference ("Stock rows of a deleted stock location"). The ask: delete the location's stock rows with it, or say in the description that
+they stay.
+
 ## Write gaps with a documented workaround
 
 Each row is a tool that answers success, or a missing tool, where the skills carry a workaround until the
@@ -77,7 +83,7 @@ skill's commerce, PIM and users recipe references.
 | `assign_completion_rules_to_shops` | A call with several requests answers `succeeded: N`, writes languages for every shop, and persists only the last request's rule ids in `EcomShops.ShopCompletionRules` [mcp 0.6.0-BETA]; `assign_completion_rules_to_groups` persists every request | One call per shop, then `get_completion_rule_assignments_for_shops` | MCP | Apply every request |
 | `get_assortment_ids_by_user` | Takes a user id; a group id answers `[]` | Pass a member's user id | MCP | Accept a group id and expand membership, or say "user id" in the description |
 | `delete_payment_methods` | Deletes payment methods; no tool or admin command deletes a saved card, and a card id fails with the bare invocation error | The cardholder deletes the card on the storefront | storefront | A saved-card delete tool, and a method delete whose name says method |
-| (none) | No tool creates asset categories or BOM lines | `AssetCategorySave`, `ProductItemAdd` | Management API | Save, read and delete tools for both |
+| (none) | No tool creates asset categories; BOM lines have no tool before MCP 0.6.3 (`save_product_bom_items` from 0.6.3) | `AssetCategorySave`; `ProductItemAdd` on an older server | Management API | Save, read and delete tools for asset categories |
 | (none) | No tool creates a user (`AccessUser`) custom field, and no Management API create command was found: `CustomFieldSave` only updates and answers `notFound` for a new field [dw 10.28.12] | The user custom fields admin screen, or the native `AccessUser` columns where the data fits ([`dw-users-permissions`](../../dw-users-permissions/SKILL.md), reference `user-group-operations.md` §17b) | admin UI | A user custom field create tool |
 
 ## Known-broken tools, version-pinned

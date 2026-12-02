@@ -22,7 +22,7 @@ wiring, and two areas sharing one host. Item-type and paragraph schema design is
 - [A DANGLING item-list pointer reads exactly like an empty list](#a-dangling-item-list-pointer-reads-exactly-like-an-empty-list)
 - [The three-layer translation cascade — localize all three](#the-three-layer-translation-cascade--localize-all-three)
 - [Nav-tree leaks the master area on layers — `LocalizeLink` patch](#nav-tree-leaks-the-master-area-on-layers--localizelink-patch)
-- [Friendly URL config — culture-coded area prefixes](#friendly-url-config--culture-coded-area-prefixes)
+- [Friendly URL config: the prefix is the URL name, not the culture](#friendly-url-config-the-prefix-is-the-url-name-not-the-culture)
 - [Single-storefront clean root — one area owning `/`](#single-storefront-clean-root--one-area-owning-)
 - [Two content areas on ONE host — same domain, `PageExactUrl` addressing](#two-content-areas-on-one-host--same-domain-pageexacturl-addressing)
 - [`PageShortCut` baseline cruft — "About Us"/"Privacy" 404 after deserialize](#pageshortcut-baseline-cruft--about-usprivacy-404-after-deserialize)
@@ -370,9 +370,20 @@ Then `href="@node.Link"` → `href="@LocalizeLink(node.Link)"`. Razor recompiles
 (Patching the tree builder upstream would mean shipping a custom AddIn; the per-template helper keeps
 the fix in the design layer.)
 
-### Friendly URL config — culture-coded area prefixes
+### Friendly URL config: the prefix is the URL name, not the culture
 
-For a multi-language site, switch all areas to culture codes (`en-us`, `nl-nl`) so the language
+A website's first path segment comes from the GlobalSettings key `/Globalsettings/Url/UrlInlcudeAreaType`
+(the key is spelled that way). On `UseAreaRegionalInPath` the segment is the website's **culture**, so
+changing the culture moves every address the website has. On `UseAreaNameInPath` (with
+`UseAreaNameInPath` = `True`) it is the website's `AreaUrlName`, and culture, currency and address are
+independent. Choose the URL name form from the start. Swift formats dates with
+`Pageview.Area.CultureInfo` and `AreaDateformat` does not change that, so the culture is the date
+lever. Measured [dw 10.30.8 · swift 2.5.0]: with the URL names set to the old culture codes, a website
+moved from en-US to en-GB kept every address (`/en-us/<page>` 200, `Default.aspx?ID=<n>` redirecting to
+the same friendly URL) and its dates read day first. Swift's `Translations.xml` labels follow the new
+culture: that move needed the en-US text copied to en-GB for the 155 keys with no en-GB text.
+
+For a multi-language site, give every area a culture-coded URL name (`en-us`, `nl-nl`) so the language
 switch is visible in the URL bar and reads as standard config. `save_areas` carries both the url
 name and the `active` flag, so the same pass also deactivates the cruft area a failed copy left
 behind. The URL provider caches the area URL map at startup, so the new prefixes do not route until

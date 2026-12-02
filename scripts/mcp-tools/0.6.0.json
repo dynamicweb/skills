@@ -18,8 +18,8 @@
   "mcp-later-additions": {
    "mcpVersion": "0.6.1 and later",
    "platform": "Dynamicweb 10.28.x",
-   "toolCount": 3,
-   "note": "tools added to Truvio.Commerce.MCP after the 0.6.0 capture and present in the released 0.6.6-BETA tool set: save_color_scheme_custom_colors (since 0.6.1), inspect_page_render (since 0.6.3), upload_file_from_url (since 0.6.4). Registered by name only, read from the add-in's tool names and its generated TOOLS.md at the 0.6.6 release; not a new tools/list capture. A server older than the version named is missing the tool."
+   "toolCount": 6,
+   "note": "tools added to Truvio.Commerce.MCP after the 0.6.0 capture and present in the released 0.6.6-BETA tool set: save_color_scheme_custom_colors (since 0.6.1), inspect_page_render (since 0.6.3), upload_file_from_url (since 0.6.4). Registered by name only, read from the add-in's tool names and its generated TOOLS.md at the 0.6.6 release; not a new tools/list capture. A server older than the version named is missing the tool. get_product_bom_items, save_product_bom_items and delete_product_bom_items (since 0.6.3 at the latest) are read from the tool attributes of the product bundle tool class in the published 0.6.3-BETA package; the earliest release that carries them is not established."
   }
  },
  "notTools": [
@@ -961,6 +961,12 @@
    "mcpVersion": "0.6.0",
    "source": [
     "mcp-0.6.0-fullaccess"
+   ]
+  },
+  "delete_product_bom_items": {
+   "mcpVersion": "0.6.3",
+   "source": [
+    "mcp-later-additions"
    ]
   },
   "delete_product_email_notifications": {
@@ -2175,6 +2181,12 @@
     "mcp-0.6.0-fullaccess"
    ]
   },
+  "get_product_bom_items": {
+   "mcpVersion": "0.6.3",
+   "source": [
+    "mcp-later-additions"
+   ]
+  },
   "get_product_category_fields": {
    "mcpVersion": "0.6.0",
    "source": [
@@ -3307,6 +3319,12 @@
    "mcpVersion": "0.6.0",
    "source": [
     "mcp-0.6.0-fullaccess"
+   ]
+  },
+  "save_product_bom_items": {
+   "mcpVersion": "0.6.3",
+   "source": [
+    "mcp-later-additions"
    ]
   },
   "save_product_email_notification_recipients": {

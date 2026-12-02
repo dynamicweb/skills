@@ -38,6 +38,7 @@ states, order totals, order dates and a test order placed from a seeded cart:
 
 - [`ProductHidden` is enforced in SQL and unwritable by every API](#producthidden-is-enforced-in-sql-and-unwritable-by-every-api)
 - [The two stock tables: asserting the aggregate matches the locations](#the-two-stock-tables-asserting-the-aggregate-matches-the-locations)
+- [Stock rows of a deleted stock location](#stock-rows-of-a-deleted-stock-location)
 - [Deleting a feed or feed folder that `FeedDelete` leaves in place](#deleting-a-feed-or-feed-folder-that-feeddelete-leaves-in-place)
 - [Writing a group- or customer-scoped contract price with `PriceSave`](#writing-a-group--or-customer-scoped-contract-price-with-pricesave)
 - [Variant combinations and per-variant rows through the Management API](#variant-combinations-and-per-variant-rows-through-the-management-api)
@@ -438,6 +439,25 @@ local-install-only** last rung with those same explicit filters. An unqualified
 `SUM(StockUnitQuantity)` is invalid. The SELECT owes no flush; the preceding native import
 owes its [stock-cache effect](recipes-integration.md#refresh-native-stock-after-import)
 and native/buyer read-back.
+
+## Stock rows of a deleted stock location
+
+In-product home: [dw-commerce-catalog](../../dw-commerce-catalog/SKILL.md) (`listing-and-stock.md`,
+"Order completion and the two stock tables").
+
+MCP `delete_stock_locations` removes `EcomStockLocation` and its translations and leaves every
+`EcomStockUnit` row of the location, which the product page keeps counting [dw 10.30.8 · swift
+2.5.0]. Whether MCP `delete_product_stock` clears them per product is not measured. The measured
+removal is **`SQL`, local installs only**, and owes a host restart (the measured run recycled before
+the product page was read again):
+
+```sql
+DELETE FROM EcomStockUnit
+WHERE StockUnitStockLocationId NOT IN (SELECT StockLocationId FROM EcomStockLocation);
+```
+
+Assert afterwards that no `EcomStockUnit` row names a missing location, and that a product's stock
+window lists only existing locations.
 
 ## Deleting a feed or feed folder that `FeedDelete` leaves in place
 

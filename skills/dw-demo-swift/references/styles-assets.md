@@ -250,15 +250,18 @@ checkout after scaffold; it records the new stamp itself (step 6).
 
 1. **Pin both versions.** *Old* is the Distribution SHA recorded in `CUSTOMISATIONS.md` at delivery;
    *new* is the gate-proven `main` after `git -C $dist pull --ff-only origin main`. *Check:* the two
-   `layer.json` `version` values differ, and the new `swiftVersion` is the demo's Swift.
+   `layer.json` `version` values differ, and the new `swiftVersion` is the demo's Swift. A demo on
+   an older Swift release takes its Swift roll first; a theme moves only within one Swift release.
 2. **Back up** every host file the new `layer.json` `files[]` names into the demo's `notes\` folder.
    *Check:* the backup holds one file per listed path present on the host.
 3. **Classify each path** by comparing the host file with both layer versions (the snippet below).
-   `Custom/brand.css` and `Custom/brand.tokens.json` are **never** replaced: they are the site's own.
+   `Custom/brand.css`, `Custom/brand.tokens.json` and every `System/Styles/` pair are **never**
+   replaced: the brand pass and the area's style bindings own them.
    *Check:* every path lands in exactly one of `current`, `replace`, `new`, `site-owned`.
 4. **Copy only `replace` and `new`** from the new layer's `files/`. A `site-owned` file (the demo
    changed it, a palette written into the `default` group for example) stays and is reported; a path
-   the new version dropped is reported, not deleted. *Check:* re-run the classification; every copied
+   the new version dropped is reported, not deleted. Where the new version changed a `site-owned`
+   file, merge that change by hand. *Check:* re-run the classification; every copied
    path now reads `current`.
 5. **Read the theme `CHANGELOG.md` between the two versions for new brand tokens** (2.11.0 added the
    `--td-menubar-*` set for the menu band) and set in `brand.css` the ones the brand needs. *Check:*
@@ -272,7 +275,7 @@ $layer = 'layers/theme-default'   # run from the demo root; $dist, $old, $new an
 $paths = (git -C $dist show "${new}:$layer/layer.json" | ConvertFrom-Json).files
 foreach ($p in $paths) {
   $onHost = Join-Path $files $p
-  $class = if ($p -match '^Templates/Designs/Swift-v2/Custom/brand\.(css|tokens\.json)$') { 'site-owned' }
+  $class = if ($p -match '^(Templates/Designs/Swift-v2/Custom/brand\.(css|tokens\.json)|System/Styles/.+)$') { 'site-owned' }
     elseif (-not (Test-Path $onHost)) { 'new' }
     else {
       # --path applies the checkout's line-ending filter, so a CRLF host copy hashes like its blob
