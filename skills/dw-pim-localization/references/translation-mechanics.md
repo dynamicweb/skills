@@ -110,6 +110,24 @@ category has a translation row in the default language before any surface's name
 full per-field fallback table for the delivery API is in dw-data-access `recipes-pim.md`
 §Reading translations back off the delivery API.
 
+### What the storefront shows when a product's translation is missing
+
+The fallback list above covers objects such as units and variant options. A **product's own text**
+has no default-language fallback: no shop, website or global setting shows a product or its text from
+the default language when the visitor's language lacks it. Three states, each measured on a
+second-language website after a product index rebuild and a product cache flush
+[dw 10.30.8 · swift 2.5.0]:
+
+| Product state in the visitor's language | Product list and search | Product page |
+|---|---|---|
+| No language version | absent; the index for that language loses the document | 404, by friendly URL and by `?ProductID=` |
+| Language version with empty per-language fields (what Add languages and `add_products_to_language` create) | listed, and found by name and number | 200, page chrome in the visitor's language, description area empty |
+| Field whose language editing is off (`AllowChangesAcrossLanguages = 0`) | shows the default-language value | shows the default-language value |
+
+The third row is the only built-in fallback, and it is field-wide: it applies to every product and
+the field cannot then hold a translation. Default-language text in a language version is written there
+by something (an import mapping, an editor, a translation run), or rendered by a custom template.
+
 ## The admin-UI flow (what a human does)
 
 1. Settings → Ecommerce → Languages → add a new language row (give it `LanguageId` like `LANG2`, ISO `Culture` like `nl-NL`, native name "Nederlands").
@@ -213,8 +231,12 @@ should NOT be per-language).
 The seed is one row per translatable standard field, carrying the flags in the table below.
 `ProductFieldAutoId` is an identity column and `ProductFieldId` continues the existing `FIELD<n>`
 sequence (`FIELD1`-`FIELD7` hold the scaffold's dimensions). `update_product_fields` sets
-`allowChangesAcrossLanguages` on a field it resolves by id or system name; whether it creates a missing
-standard-field row has not been measured.
+`allowChangesAcrossLanguages` on a field it resolves by id or system name:
+`{fieldId: "ProductWorkflowStateId", allowChangesAcrossLanguages: true}` answered succeeded with a
+`FIELD<n>` id, and a per-language write of that field landed afterwards [dw 10.30.8 · mcp 0.6.3-BETA].
+Whether the row existed before the call was not recorded, so read the field back after it. A seed that
+covers only some of the fields leaves the rest locked: a site seeded with six standard-field rows had
+none for the name and the long description.
 
 Out of product: [`recipes-pim.md`](../../dw-data-access/references/recipes-pim.md) "Seeding standard-field `EcomProductField` rows for per-language editing".
 
@@ -270,6 +292,11 @@ whether a field can take the value, and none of them produce an error — the sa
   long descriptions on the **same rows in the same call** save correctly and stay variant-specific.
 - **`AllowChangesAcrossLanguages=False` does the same for a per-language write** (§"Enable per-language
   editing on standard fields" above is the seed that flips it).
+- **The MCP product writes refuse that write instead of discarding it** [dw 10.30.8 · mcp 0.6.3-BETA]:
+  `patch_products_safe` answers that language editing is disabled for the fields in the product field
+  settings, and `update_products` names the field as `(not editable per language; the value is inherited
+  from the default language)`. Either answer means the flag, not the payload: flip it, then send the
+  same write again.
 
 **Rule: for each field you intend to write, read its `EcomProductField` flags first and verify the result
 against `EcomProducts`, never against the `ok` response.** A harness leg that asserts the flag permits the
@@ -333,7 +360,11 @@ A translation write needs a row to write into, and the two creates work differen
   [dw 10.30.8]: price 0, no number, no stock and no pictures, with no detail rows and no category field
   values in the new language, and a storefront in that language listed none of the products until those
   columns and rows were filled from the default-language rows and the index was rebuilt. Read the new
-  language's rows back and assert a non-empty number and a price before any storefront check.
+  language's rows back and assert a non-empty number and a price before any storefront check. **A patch
+  sent straight after the add can answer succeeded and not land** [dw 10.30.8 · mcp 0.6.3-BETA]:
+  `patch_products_safe {id, languageId, number}` answered `succeeded: 1` and the row stayed empty, and
+  the same patch a few seconds later stuck. Read back after each patch and send it again until the
+  value is there; why the first one is lost was not established.
 - **`ProductCatalogGroupSave` cannot CREATE a catalogue-group language row.** It is an UPDATE path only:
   it resolves the target through `Dynamicweb.Ecommerce.Products.GroupService` keyed on
   (GroupId, LanguageId), and when no row exists for that language the resolve misses, the handler falls
@@ -404,9 +435,11 @@ changes such as `OrderStateColor` are a different surface — those are cached a
 1. **Verify framework readiness** — does the host have countries/currencies/area set up? Check `EcomLanguages` for the default row first.
 2. **Create the new EcomLanguage row** with `save_languages` (or in the admin UI: Settings → Ecommerce → Languages → "+ New").
 3. **Translate group names** first (groups must be translated so the navigation tree localizes) — see the group-translation null gotcha above. Use `save_groups` plus `save_group_translations` with the target `languageId`.
-4. **Translate product name + short description** via `update_products`/`patch_products_safe` with `languageId=<new>`. Custom-field translation can be deferred; the fallback handles it.
-5. **Rebuild the index** + run `build_assortments` if assortments are in play.
-6. **Do NOT sweep the unused `EcomLanguages` rows.** Currency records are per language: every unused
+4. **Create the language versions** with `add_products_to_language`, then fill the number, price and the other language-independent values the new rows lack ([Minting the language ROW](#minting-the-language-row-comes-first-and-a-400-unable-to-load-query-parameters-means-the-row-is-missing)). Assert: reading the products back with `languageId=<new>` gives a non-empty number on every row, retried as that section says.
+5. **Unlock per-language editing on every field the translation writes**, before the first translated value: `update_product_fields` with `allowChangesAcrossLanguages: true` per field, or the seed in [Enable per-language editing](#enable-per-language-editing-on-standard-fields-one-time-seed), then restart the host. Assert: a `patch_products_safe` of one field on one product with `languageId=<new>` succeeds and reads back; the refusal text means the field is still locked.
+6. **Translate product name + short description** via `update_products`/`patch_products_safe` with `languageId=<new>`. A field left locked shows the default-language value in every language ([What the storefront shows](#what-the-storefront-shows-when-a-products-translation-is-missing)); a field unlocked and left empty shows nothing.
+7. **Rebuild the index** + run `build_assortments` if assortments are in play.
+8. **Do NOT sweep the unused `EcomLanguages` rows.** Currency records are per language: every unused
    locale still owns **11 `EcomCurrencies` rows**, and individual locales carry more (one host: `DAN`
    also owned 7 shippings and 2 payments, `ESM` owned an `EcomShopLanguageRelation`). Deleting a locale
    cascades into the currency table. On the measured host 16 of 20 locales were unused by products,
@@ -414,7 +447,7 @@ changes such as `OrderStateColor` are a different surface — those are cached a
    unrelated culture) are cosmetic in the picker and not worth the cascade. Count
    `EcomCurrencies` / `EcomShippings` / `EcomPayments` per `LanguageId` before proposing any deletion,
    and expect the answer to be "leave them".
-7. **Wire the area** to the new language as a SECOND language layer — on the area side you need a sibling `Area` row with `AreaEcomLanguageId=<langId>` so the storefront actually serves the translated values. The content-side language-layer flow (website language + `LanguageSelector`) is covered by [dw-content-modelling](../../dw-content-modelling/SKILL.md).
+9. **Wire the area** to the new language as a SECOND language layer — on the area side you need a sibling `Area` row with `AreaEcomLanguageId=<langId>` so the storefront actually serves the translated values. The content-side language-layer flow (website language + `LanguageSelector`) is covered by [dw-content-modelling](../../dw-content-modelling/SKILL.md).
 
 ## Cross-references
 

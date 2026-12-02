@@ -28,8 +28,19 @@ The demo deltas on top of that sequence:
 
 1. **Pick the products to translate.** For a demo, translate **only the hero SKUs the storyline lands on** (typically 5-12 products) plus all the catalog group names — translating the full catalogue is wasted demo budget.
 2. **Translate group names first.** This is the highest-visibility win for the least work and is load-bearing (the `GetGroup()`-null gotcha in the candidate) — a blank category grid on a language layer is that gap, every time.
-3. **Translate the hero products' name + short description.** Skip custom-field translation in a first pass; the fallback handles it.
+3. **Translate the hero products' name + short description.** Skip custom-field translation in a first pass: a custom field whose language editing is off shows the master value in every language.
 4. This recipe fits between **Step 3 (languages)** and **Step 4 (manufacturers)** of [`canonical-setup-order.md`](canonical-setup-order.md); the first `EcomLanguage` row is set up there, additional languages follow this doc.
+
+## Showing a missing translation
+
+When the story is "what a buyer sees when a translation is missing", show what the platform does
+(the three states in
+[`translation-mechanics.md`](../../dw-pim-localization/references/translation-mechanics.md#what-the-storefront-shows-when-a-products-translation-is-missing)):
+create the language version with the standard Add languages action and leave its text empty, so the
+product is listed and its page has an empty description. Copying default-language text into the
+language version fakes a fallback the platform does not have. If the customer wants one, present it
+as a project rule: usually an import mapping that writes default-language text into the empty
+language version, or a custom template, never as standard behaviour.
 
 ## Translation worklist that opens side by side
 

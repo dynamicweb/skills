@@ -99,14 +99,16 @@ Workflow states define an editorial approval flow for products (e.g. Draft -> Re
 ### MCP Tool
 `create_or_update_workflow_states(WorkflowStateModel)`
 - States belong to a workflow via `workflowId`.
-- Use `workflowId: 0` when creating states for a new workflow (DW creates the workflow automatically).
+- `workflowId` must name an existing workflow container [dw 10.30.9 · mcp 0.6.3-BETA]. No MCP tool creates
+  the container: read the existing ones with `get_workflow_states`, and create a missing one in the admin UI
+  (SKILL.md "Creating a Workflow") before the first state.
 - Transitions between states are set via `nextStateIds`.
 
 ### WorkflowStateModel Schema
 ```json
 {
   "id": 0,
-  "workflowId": 0,
+  "workflowId": 3,
   "name": "Draft",
   "availableStates": "",
   "nextStateIds": []
@@ -116,7 +118,7 @@ Workflow states define an editorial approval flow for products (e.g. Draft -> Re
 | Field | Type | Notes |
 |-------|------|-------|
 | `id` | int | 0 = create new state |
-| `workflowId` | int | 0 for new workflow; use existing ID to add states to it |
+| `workflowId` | int | id of the existing workflow container the state belongs to |
 | `name` | string | State display name |
 | `availableStates` | string | Legacy field -- leave empty |
 | `nextStateIds` | int[] | IDs of states this state can transition to |
@@ -125,9 +127,9 @@ Workflow states define an editorial approval flow for products (e.g. Draft -> Re
 ```json
 {
   "workflowStates": [
-    { "id": 0, "workflowId": 0, "name": "Draft",    "nextStateIds": [] },
-    { "id": 0, "workflowId": 0, "name": "Review",   "nextStateIds": [] },
-    { "id": 0, "workflowId": 0, "name": "Approved", "nextStateIds": [] }
+    { "id": 0, "workflowId": 3, "name": "Draft",    "nextStateIds": [] },
+    { "id": 0, "workflowId": 3, "name": "Review",   "nextStateIds": [] },
+    { "id": 0, "workflowId": 3, "name": "Approved", "nextStateIds": [] }
   ]
 }
 ```
