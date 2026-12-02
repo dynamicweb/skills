@@ -15,6 +15,7 @@
 - [A master-layer `ParagraphSave` writes THROUGH to the language layers](#a-master-layer-paragraphsave-writes-through-to-the-language-layers)
 - [The recycle bin is keyed to the MASTER row, and `totalCount` always reads 0](#the-recycle-bin-is-keyed-to-the-master-row-and-totalcount-always-reads-0)
 - [`Translations.xml` keys are case-sensitive — and the shipped file carries case-variant pairs](#translationsxml-keys-are-case-sensitive--and-the-shipped-file-carries-case-variant-pairs)
+- [A header language switch that keeps the product, search, order and checkout step](#a-header-language-switch-that-keeps-the-product-search-order-and-checkout-step)
 - [Demo judgement — localize the demo path, not the whole site](#demo-judgement--localize-the-demo-path-not-the-whole-site)
 - [Cross-references](#cross-references)
 
@@ -254,6 +255,27 @@ time, which is why it must stay additive and why DW must retain write access to 
 `Move-Item`-loses-the-ACE hazard, are in
 [`../../dw-demo-hosted/references/online-mode.md`](../../dw-demo-hosted/references/online-mode.md)
 "Never `Move-Item` over a file in a DW-managed folder".
+
+## A header language switch that keeps the product, search, order and checkout step
+
+A language version gets no switch in its header, and the stock `Swift-v2_LanguageSelector` lands on the
+counterpart page but loses the product, group and checkout step
+([dw-content-modelling](../../dw-content-modelling/references/language-layers.md) "The Swift OOTB
+language switcher"). The method that kept them, as a content-layout template on the stock paragraph
+[dw 10.30.8 · swift 2.5.0]:
+
+| Concern | What worked |
+|---|---|
+| Target page | layer to master: `Page.MasterPageId`; master to layer: `Services.Pages.GetPageIDByMasterID(masterPageId, targetAreaId)` |
+| Entity | carry `Request.QueryString` minus `ID`, `AreaID`, `LayoutTemplate` and cart commands; on a friendly URL the query string still exposes `ProductID` / `GroupID` |
+| Checkout step | carry the posted `CartV2.GotoStep<n>` key as `?CartV2.GotoStep<n>=1`, which the cart app honours on a GET (steps 2 and 3 verified); then `history.replaceState` removes it, because the checkout form has no action and would post back with the stale step |
+| Placement | put the paragraph in the master's desktop and phone header pages; the layer copies follow. The header grid change shows only after an app pool recycle |
+| Phone header | the phone header row is full, and a switch there wraps the account icon: a `6ColumnsFlex` row with `gapX` 2, showing only the target language as one 44 px pill, fits at 360 and 390 px |
+
+Assert, signed in, desktop and phone, both directions: on a product page, a product list, search, the
+cart, each checkout step, an order detail and the profile, the switch lands on the counterpart in the
+other language with the same `ProductID`, search term, order id or active checkout step; at 360 px the
+phone header has no wrapped row.
 
 ## Demo judgement — localize the demo path, not the whole site
 

@@ -108,7 +108,12 @@ Add it to a header grid row and set its fields. **Header grid composition is cac
 entry does not appear until the host is recycled** — a fact to plan around, not a step: hand the
 recycle to whoever owns the host, or use the master-template toggle below, which recompiles live.
 Clicking an entry navigates to the same page on the target sibling area via the clone metadata; if a
-sibling page doesn't exist, the link falls back to the layer's frontpage.
+sibling page doesn't exist, the link falls back to the layer's frontpage. **Same page is not same
+entity** [swift 2.5.0]: the selector is a two-click modal that rebuilds the URL from its own request, so
+on a friendly product or group URL it does not carry the resolved `ProductID` / `GroupID`, and a cart
+checkout step is posted (a button named `CartV2.GotoStep<n>`), so no URL-based switch keeps the step.
+Paragraphs added to the master's header page appear on the layer's header page as copies with
+`ParagraphMasterParagraphId` set.
 
 **Alternative: a master-template toggle (cache-safe, brandable).** When the OOTB selector paragraph
 is awkward (header grid is cached → restart per insert; every layer needs its own paragraph; or you

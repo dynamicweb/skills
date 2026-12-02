@@ -222,6 +222,7 @@ Operates on a deserialized Swift 2.4 composition (framework-only `base` + `surfa
 
 - Admin UI: Pages → Theme (page-preset) → edit the theme paragraph's color/typography properties via Visual Editor.
 - Pull the customer's primary brand color from their public site or brand guide; pair with a vertical-typical neutral palette (B2B-distributor demos lean toward muted neutrals + a single accent; consumer / fashion demos lean richer).
+- **Applying a generated brand kit:** run its style objects (schemes, typography, buttons, fonts) through the tools, but skip a plan step that points `CustomHeadInclude` at the kit's own head include. Append the kit's custom sheet to `Custom/brand.css` instead, leaving out `@font-face` rules for icon fonts the page never uses as text. Measured: that branded the site with no field change, and the served head kept linking the scheme, typography and button sheets [dw 10.30.9]. Assert: `CustomHeadInclude` still reads `DefaultHeadInclude.cshtml`, and `getComputedStyle(document.documentElement)` carries the kit's custom properties.
 - Changing a palette **after** content exists is not a token edit — it is the multi-file sweep in [§A palette swap is a multi-file, multi-notation sweep](#a-palette-swap-is-a-multi-file-multi-notation-sweep). Run that checklist or the largest painted areas on the site keep the outgoing colour.
 
 ### 3. Header / footer copy

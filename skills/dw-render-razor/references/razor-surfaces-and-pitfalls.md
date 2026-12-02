@@ -255,6 +255,15 @@ body > footer,
 `main`, `section`) for paint is a bug-in-waiting — Swift uses HTML5 landmarks semantically throughout.
 Scope by class, ID, parent selector, or data-attribute instead.
 
+### A `<style>` element in a product list card renders as text
+
+A custom template that renders inside the product list card (a short-description layout, say) must not
+emit a `<style>` element: the card lays that area out so its children render inline, and the CSS rules
+show up as visible text in the card on category lists and search results, cutting off the text after
+them on desktop [swift 2.5.0]. The same block on the product page is harmless, which is why it passes a
+PDP check. Put card styling in the site's custom sheet, or in `style` attributes on the elements.
+Assert on a list page: no card's `innerText` contains `{`.
+
 ### Colorscheme rules out-specify simple header/footer brand rules
 
 Painting the page header via the landmark attribute is necessary but not sufficient — three
