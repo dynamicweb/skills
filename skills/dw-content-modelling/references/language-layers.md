@@ -203,6 +203,12 @@ content silently don't make it — run this as a checklist immediately after eve
    `RenderGrid` cache entry. Repoint the layer's selector items at the layer's own component-page
    clones via `set_item_field_values`. (The shared-cache mechanics live in
    [`component-system-and-reskin.md`](../../dw-swift-building/references/component-system-and-reskin.md) "ProductListComponentSelector".)
+   **A second website made with `copy_area` has the same fault and hides it longer** [dw 10.30.9]:
+   its `ComponentSource` and `ListComponentSource` fields still name the source website's pages
+   under `Product Components`, and it renders until the source website gets a language version.
+   From then on the copy's product list and product page render empty, with no error. After the
+   copy, point each of those fields at the copy's own page of the same name, recycle, and check
+   that no item field of one website names a page of a website that is not its master or layer.
 
 ### Every save on a mastered page costs two objects — and the mirror inherits unevenly
 
