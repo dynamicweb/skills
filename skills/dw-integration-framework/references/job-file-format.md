@@ -308,6 +308,16 @@ occurrences of `Password=` under the decoded job folder.
 - A scheduled task binds to one activity through
   `Dynamicweb.DataIntegration.Integration.JobScheduledTaskAddIn`, whose only parameter is
   `Activity`, taking the activity name (the file name).
+- **The Cache tab is `<serviceCacheSettings>`, a direct child of `<job>`** (write it just before
+  `</job>`), one `<service>` per cache to clear after the run, each the full name of a class that
+  implements `Dynamicweb.Caching.ICacheStorage` [dw 10.30.8]. No MCP tool sets it. A
+  `*ServiceCacheStorage` name fails the run with an invalid cast after the rows are written; the
+  measured stock case is in
+  [`provider-behaviour.md`](provider-behaviour.md#ecomprovider-as-a-destination).
+
+  ```xml
+  <serviceCacheSettings><services><service>Dynamicweb.Ecommerce.Stocks.StockUnitService</service><service>Dynamicweb.Ecommerce.Stocks.StockService</service></services></serviceCacheSettings>
+  ```
 - Logs land in `Files/System/Log/Data integration/` as `<Activity>_lastrun.log` and
   `<Activity>_lastrunresult.log`.
 - **`Job succeeded` means the rows were processed, not that the artefact you expected exists.** An
