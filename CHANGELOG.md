@@ -3,6 +3,13 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.3]
+
+- `dw-demo-pim`, `canonical-setup-order.md`: step 7a gives each data model its own tab on the product edit screen (payload keys in `screen-authoring.md`), and step 15a makes a kit findable from one of its parts; both carry an assert. New trap rows: pass the Images category id to `add_product_image`, and add dashboard widgets before removing the old ones.
+- `dw-pim-modelling`, `structural-model.md`: the product overview's Assets card drops an image stored as an absolute URL; a converted weight shows the base unit's label and an empty decimal shows 0.
+- `dw-pim-localization` and `dw-data-access`: global product field labels have no translation tool; the SQL recipe is in `recipes-pim.md`.
+- `dw-content-modelling`, `page-paragraph-writes.md`: the derived paragraph header also applies to Text and Video player. `dw-commerce-catalog`, `catalog-publishing.md`: the feed's XSLT stylesheet is stored as a bare file name.
+
 ## [6.13.2]
 
 - `dw-render-razor`, `template-compilation.md`: a plain `@value` on a ViewModelTemplate is written raw, so encode it (JSON in an attribute in particular); the compile error for `Order.CustomerReference` points at `Order.Reference`, the order's PO reference; a Forms for Editors form takes its template from the form record, not from the paragraph setting.

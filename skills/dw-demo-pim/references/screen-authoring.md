@@ -35,6 +35,16 @@ an ambiguous alias on 10.28.4 (two registered types share the name) and answers 
 determine the correct type from alias", so editors go in one at a time via `ScreenLayoutEditorSave`.
 `ScreenLayoutDelete` takes `{"Ids":["1"]}`, an array of **strings**; an array of ints is a 500.
 
+The four payloads, measured [dw 10.30.8]. Each verb answers `status: ok` also for a parent key it
+ignores, so read `ScreenLayoutTab` / `ScreenLayoutGroup` back after each save:
+
+| Verb | `Model` keys | Misnamed key that stores 0 |
+|---|---|---|
+| `ScreenLayoutSave` | `Name` (required), `ScreenType`, `Active`; `LayoutId` on an update | |
+| `ScreenLayoutTabSave` | `ScreenLayoutId`, `Name` | `LayoutId` |
+| `ScreenLayoutGroupSave` | `TabId`, `Name`, `IsCatchAll` | `ScreenLayoutTabId` |
+| `ScreenLayoutEditorSave` | `GroupId`, `SystemName`, `Name` | |
+
 ## `ScreenType` is a fully-qualified .NET type name
 
 `ScreenLayoutSave.ScreenType` must be the fully-qualified type name without assembly, for example
@@ -112,6 +122,8 @@ then places only the editors the product renders; a tab left with no editors is 
    and the catch-all is found by group name across every tab.
 4. Narrow further per worklist with an edit preset on the query; the preset filters the layout's editors
    (see "No tab strip" below).
+
+The build runs this as [`canonical-setup-order.md`](canonical-setup-order.md) step 7a, with its assert.
 
 Tab, group and editor saves renumber `Order` from 1, so read the order back rather than writing gaps.
 `ScreenLayoutDelete` cascades to tabs, groups and editors. Layout writes apply on the next screen load,
