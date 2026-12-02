@@ -3,6 +3,12 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.2]
+
+- `dw-render-razor`, `template-compilation.md`: a plain `@value` on a ViewModelTemplate is written raw, so encode it (JSON in an attribute in particular); the compile error for `Order.CustomerReference` points at `Order.Reference`, the order's PO reference; a Forms for Editors form takes its template from the form record, not from the paragraph setting.
+- `dw-render-razor`, `razor-surfaces-and-pitfalls.md`, cache busters: a `/Files` link that `AddStylesheet`/`AddScript` did not write (manifest, icons, preload) needs its own version query, because static files are cached for a week.
+- `dw-commerce-b2b`, `account-shape.md`: where account-level attributes live (user fields on each login resolved by customer number, address fields per delivery site).
+
 ## [6.13.1]
 
 - `dw-setup-install`: the Swift demo data zip nests `swift-demo-data-<version>/Files/{Images, Digital assets, Product assets, System}`, and that inner `Files` folder merges into the Files root. `install-swift2.ps1` used to copy the whole zip into `Files/Images`; it now merges the inner folder and stops when the zip has none. The manual path says the same and names the GitHub release asset `Swift_v<version>_Files.zip` (v2.3.0 onward) as a second source for the Files zip.
