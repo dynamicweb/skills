@@ -113,7 +113,7 @@ Example:
 | 2026-08-15 | Dynamicweb.Host.Suite/Controllers/PunchOutController.cs | controller | Inbound cXML endpoint for DEMO-40 punch-out simulator. Stock providers don't expose a cXML body parser. | Justin |
 ```
 
-The audit recipe (§7) reads these rows by matching `^\|\s*\d{4}-\d{2}-\d{2}` -- the date-prefix is the row marker. Rows without an ISO-8601 date in column 1 are ignored by the audit (intentional -- header rows, separator rows, and the placeholder `_(append rows here)_` row are excluded).
+The audit recipe (§7) reads these rows by matching `^\|\s*\d{4}-\d{2}-\d{2}` -- the date-prefix is the row marker. Rows without an ISO-8601 date in column 1 are ignored by the audit (intentional -- header rows, separator rows, and the placeholder `_(append rows here)_` row are excluded). The ledger has two tables: `## Code` first, then `## Template, translation and configuration changes (not code)`. Only rows of the Code table count; a dated row in the second table records a template copy, a translation key or a setting and is never counted as custom code.
 
 ## 5. Glob coverage notes
 
@@ -140,7 +140,14 @@ The audit is the verifier for the write-time preflight: it checks that the file 
 $controllers = Get-ChildItem -Recurse -Path "Dynamicweb.Host.Suite/Controllers/" -Filter "*Controller.cs" -ErrorAction SilentlyContinue
 $controllerCount = ($controllers | Measure-Object).Count
 
-$ledgerLines = (Get-Content "CUSTOMISATIONS.md" -ErrorAction SilentlyContinue) |
+# Only the Code table counts: stop at the heading of the second table (template, translation and
+# configuration changes), whose dated rows are a record, not custom code.
+$codeLines = @()
+foreach ($l in (Get-Content "CUSTOMISATIONS.md" -ErrorAction SilentlyContinue)) {
+  if ($l -match '^##\s.*\(not code\)') { break }
+  $codeLines += $l
+}
+$ledgerLines = $codeLines |
   Where-Object { $_ -match '^\|\s*\d{4}-\d{2}-\d{2}' }   # date-prefixed rows only
 $ledgerCount = ($ledgerLines | Measure-Object).Count
 
@@ -164,7 +171,7 @@ Interpreting the output:
 **Detection signature for a preflight bypass** (`controllerCount > ledgerCount`) — walk the difference:
 
 ```powershell
-$loggedFiles = (Get-Content "CUSTOMISATIONS.md" -ErrorAction SilentlyContinue) |
+$loggedFiles = $codeLines |
   Where-Object { $_ -match '^\|\s*\d{4}-\d{2}-\d{2}' } |
   ForEach-Object {
     # Column 2 of the row, trimmed
