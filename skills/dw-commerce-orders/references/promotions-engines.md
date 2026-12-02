@@ -192,6 +192,22 @@ the grid projection reads correctly first time. Prefer that to renaming a stale 
   all**. Seeding a used/available split is a SQL step by construction. **Local installs only**: on a hosted install no MCP tool is known to write redemption state, so ask the user.
 - **`SentTo` is accepted and never stored** — `EcomVouchers` has no such column.
 
+A code issued to a member is the same `EcomVouchers` row with its user and status set. The per-code
+members, measured on DW 10.30.8 (`Dynamicweb.Ecommerce.Orders.Vouchers.Voucher`):
+
+| Column | `Voucher` member | Holds | MCP |
+|---|---|---|---|
+| `VoucherAccessUserId` | `UserId` (`int?`) | the user the code is issued to | no tool writes it |
+| `VoucherStatus` | `Status` | `Sent` once issued, `Used` once redeemed | no tool writes it; `get_voucher_codes {activeOnly: true}` counts a `Sent` code as active |
+| `VoucherDateUsed` | `DateUsed` | the redemption date | no tool writes it |
+| `VoucherUsedOrderId` | `UsedOrderId` | the order that redeemed it | no tool writes it |
+
+The MCP voucher tools (`create_voucher_set`, `generate_voucher_codes`, `get_voucher_codes`,
+`deactivate_voucher_codes`) create and read codes but issue none to a user; in product, ask the user.
+An issued `Sent` code still redeems in the cart through the `VoucherCondition` exactly like an unissued
+one. A "my vouchers" block reads `Services.Vouchers.GetAllVouchers()` filtered on `UserId` in Razor, with
+the list names from `Services.VoucherLists.GetVoucherListById`, and needs no custom table.
+
 Voucher **lists** have their own gaps: there is no `VoucherListNew`, `VoucherListById?Id=0` answers **400**
 (so the blank model must be composed by hand), and `VoucherListSave` silently drops `DateFrom` / `DateTo` /
 `Value` / `ValueType` because those four columns do not exist in `EcomVoucherLists`. Campaign dates and value

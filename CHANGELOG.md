@@ -3,6 +3,13 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.6]
+
+- `dw-data-access`, `recipes-commerce-orders.md`: a backdated order date shows after the `OrderService` flush on 10.30.x; the recycle stays only where the flush has no effect. The same correction in `cache-invalidation.md`, `order-lifecycle.md` and `tool-surface-gaps.md`.
+- `dw-demo-base`: steps 5 (story dates) and 6 (rehearsal reset) in the canonical flow, each with its assert; the mechanics are in `pre-demo-check.md` section 3, and `dw-demo-erp` `mock-deltas.md` points at them.
+- `dw-commerce-orders`: reading a buyer's orders per customer number instead of per sign-in (`order-lifecycle.md`); the per-code voucher fields (`promotions-engines.md`).
+- `dw-swift-building`, `shipped-template-defects.md`: the members the order detail template leaves out. `dw-commerce-b2b`, `dc-scoping.md`: account prices go on variant rows only, as a numbered step with a census assert.
+
 ## [6.13.5]
 
 - `dw-integration-framework`: inline authentication on `save_integration_endpoint` lands on that one endpoint and no tool writes a collection's authentication; the SQL route is in `dw-data-access` `recipes-integration.md`.
