@@ -25,6 +25,7 @@ Wire MCP for the Backend MCP server — the AppStore app **Truvio Commerce MCP**
 3. Create the MCP configuration in DW admin UI with **Authentication method = API Key** — DW10 does **not** auto-create one, and the agent drives this itself via the Browser MCP (Playwright). Step 3 is the most-missed step.
 3b. Paste the plaintext API key into `.mcp.json` as the `Authorization: Bearer …` header and record it in the gitignored `notes/credentials.local.md` (or a password manager), never in a Claude memory file.
 4. Verification gate.
+5. When the demo shows the admin AI assistant (copy, translation or attribute suggestions), turn it on after the gate through its settings commands, with the key from a secret store: [`backend-mcp-server.md`](../../dw-extend-mcp-tools/references/backend-mcp-server.md) §6, whose last step is the assert (settings read back, one answered question, the model in the assistant's activity log).
 
 The verification gate (Step 4) refuses to declare 'setup complete' until BOTH `claude mcp list` shows `dynamicweb-commerce-mcp ✓ Connected` AND tool discovery returns > 200 dynamicweb tools.
 

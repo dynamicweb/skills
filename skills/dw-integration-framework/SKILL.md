@@ -148,9 +148,13 @@ through MCP tools instead.
 **Flow: file import (CSV/XML/Excel → Dynamicweb/Ecom):**
 1. `get_integration_providers`, then `get_integration_provider_parameters` for the file
    provider — identify the source-file/folder parameters.
-2. If the source file doesn't exist in the archive yet, upload it to
-   `/Files/Files/Integration` (the archive folder integration file providers read from) — pass
-   the resulting virtual path to the provider's source parameter.
+2. Upload the source file to `/Files/Files/Integration` (the archive folder integration file
+   providers read from) **with its final column set**, and pass its virtual path to the
+   provider's source parameter. The create in step 3 fixes the activity's columns from the file
+   present then, and replacing the file later does not change them [dw 10.30.9]. A file meant to
+   fail on bad rows is swapped in after step 4, keeping the header: the run then fails on the
+   first value it cannot parse, rolls back, and its log names the row. Assert: the step 4 schema
+   lists every column the mapping needs.
 3. `create_integration_activity` with the file provider as source and Ecom/Dynamicweb as
    destination.
 4. `get_integration_provider_schema` for both sides of the new activity, then
@@ -288,7 +292,10 @@ dropped, on the destination side mapping it is a hard refusal. Read
 `save_integration_activity_mapping` or patch the snapshot by hand. The re-save does not refresh
 every snapshot: a column added to a SQL view after its activity was created is refused by
 `save_integration_activity_mapping` as unknown, and is accepted once the activity is deleted and
-recreated [dw 10.28.11]. Design source views before creating their activities:
+recreated [dw 10.28.11]. A CSV source behaves the same: replacing the file does not refresh the
+columns (the mapping save names the old ones as valid) until the activity is recreated, and
+`delete_integration_activity` requires a `confirmName` argument [dw 10.30.9]. Design source
+views and files before creating their activities:
 [references/job-file-format.md](references/job-file-format.md#the-schema-block-is-a-snapshot-not-a-live-read).
 
 **An empty `<conditionals />` element drops the whole table mapping.** A job file carrying one

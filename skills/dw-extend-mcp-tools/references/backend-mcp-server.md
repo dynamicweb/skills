@@ -7,6 +7,7 @@
 - [3. The two AccessUserToken rows](#3-the-two-accessusertoken-rows)
 - [4. Headless provisioning — create the token + MCP config in code](#4-headless-provisioning--create-the-token--mcp-config-in-code)
 - [5. What MCP create/update tools do to the data model](#5-what-mcp-createupdate-tools-do-to-the-data-model)
+- [6. Turning on the admin AI assistant](#6-turning-on-the-admin-ai-assistant)
 
 This is the platform-level knowledge for the Backend MCP server — the AppStore app **Truvio Commerce
 MCP** (package `Truvio.Commerce.MCP`, formerly `Dynamicweb.MCP`), exposed at `/admin/mcp`: how to
@@ -266,3 +267,23 @@ measured, work around it as stated [dw 10.28.11 · mcp 0.6.0].
 | `wait_for_product_index`, `get_product_index_status`, `place_app_paragraph`, `search_paragraphs`, `get_paragraphs_by_page_id` | The client rejects the result: `Structured content does not match the tool's output schema: ... must match format "date-time"` | The server-side effect landed; a date field in the result is serialized in a form the declared schema rejects, so the client drops the whole result | Treat the error as **"verify independently"**, never as failure and never as success. Index: `get_product_counts`, a `get_products_by_query` count, or the index segment files' timestamps. Paragraphs: render the page and read the paragraph markup. Do not retry a create, which would duplicate it |
 | `place_app_paragraph` with `moduleSystemName: UserManagementFrontend` (item type `Swift-v2_App`) | Saves | The paragraph carries no module settings, and the page then answers 500: `IndexOutOfRangeException` in `PagingHandler.LoadProperties` from the user-management paragraph settings | Do not place this module with the tool. Copy a working sign-in app paragraph (`copy_paragraph`; [`dw-content-modelling`](../../dw-content-modelling/SKILL.md), reference `render-after-write.md`), or configure it in the admin UI; delete a paragraph the tool already placed and re-render the page |
 | `create_data_model_structure` with only a top-level `dataModels` array | Rejected: `At least one folder must be provided` | Server validation requires a folder although the input schema allows folders or top-level data models | Wrap the data models in one folder |
+
+## 6. Turning on the admin AI assistant
+
+The admin AI assistant ships in the add-in, and its settings (provider, model, MCP configuration,
+approval, API key) are reached through two Management API calls, so a build does not edit
+`GlobalSettings.config` by hand [dw 10.30.9 · mcp 0.6.3-BETA]. In order:
+
+1. **Precondition.** An MCP configuration exists for the assistant to use (§4); note its id.
+2. **Read** `GET /admin/api/DynamoSettings`: it answers the provider, the model and `hasApiKey`,
+   never the key.
+3. **Back up** `Files/GlobalSettings.config`, then **save** with
+   `POST /admin/api/DynamoSettingsSave {Model: {providerTypeName, modelId, mcpConfigurationId,
+   autoApprove, ...}}` plus the API key, read from a secret store into the request and never printed.
+   The Anthropic provider is
+   `Truvio.Commerce.MCP.Assistant.Providers.AnthropicAdminAssistantProvider`; keep `autoApprove: false`
+   unless the user asks otherwise.
+4. **Recycle** the application pool.
+5. **Assert.** `GET DynamoSettings` reads back the provider and model with `hasApiKey: true`; one
+   read-only question in the admin assistant is answered; `Files/System/Log/Dynamo/activity.log`
+   names the configured model on every call of that turn.
