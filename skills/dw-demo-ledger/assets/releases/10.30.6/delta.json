@@ -3,7 +3,7 @@
   "status": "reviewed",
   "before": "10.29.8",
   "after": "10.30.6",
-  "revision": 6,
+  "revision": 7,
   "rawScanDigest": "sha256:e1149cbc8a86e33fd29d0e17ce258a8f322247c1a1eb65ff36c6a3e1b4902cc7",
   "review": "delta-review.json",
   "added": [
@@ -336,7 +336,8 @@
     "Revision 3: search.facets.not-analyzed reads the local Files repository XML; a field whose Analyzed flag depends on a category or custom field's value type is an offender while DoNotAnalyzeDefaultFields is not true, because the value type is not in Files. users.frontend-sign-in.persona-signs-in needs persona credentials in DW_PERSONA_CREDENTIALS and is UNVERIFIED without them (#246).",
     "Revision 4: search.facets.not-analyzed judges the facets of the repository folders the build declares in build.repositories; a repository on the target that the build does not ship is reported (outOfScope) and not judged, and a build without repositories is UNVERIFIED. search.index-queries.no-constant-macros stays unscoped: a build can bind a query in a repository it does not ship (#248).",
     "Revision 5: pim.unit-rules-per-language.rendered reads only the measures the build declares in build.renderedMeasures; a build without them is UNVERIFIED. The feed channel reads a feed whose provider renders JSON; another feed format is UNVERIFIED (#217).",
-    "Revision 6: distribution.sample-data.buyer-persona reads the buyer's user name from build.buyerUserName and uses TruvioBuyer when the build names none; a name with a character outside letters, digits and . _ @ + - is refused (#268)."
+    "Revision 6: distribution.sample-data.buyer-persona reads the buyer's user name from build.buyerUserName and uses TruvioBuyer when the build names none; a name with a character outside letters, digits and . _ @ + - is refused (#268).",
+    "Revision 7: distribution.sample-data.buyer-persona is measured through its SQL binding only; the MCP binding is planned, because the MCP user row has no login flag. users.na.no-signed-in-persona on users.frontend-sign-in rules out only the persona sign-in check, and a check that a check-scoped ground rules out no longer blocks a capability requirement on its function (#286)."
   ],
   "corrections": [],
   "mapped": [],
@@ -410,6 +411,18 @@
       "change": "check-correction",
       "source": "https://github.com/dynamicweb/skills/issues/268",
       "note": "Revision 6: both bindings take the buyer's user name from the build (buyerUserName, token {buyerUserName}) in place of the literal TruvioBuyer, which stays the value when the build names none. A demo built on a rewritten sample-data copy signs its buyer in under the customer's user name; the check then counted 0 and failed although the persona was one sign-in row. The assertion (exactly one sign-in row) is unchanged. Green and red controls in Observations.Tests.ps1 and Ledger.Tests.ps1."
+    },
+    {
+      "checkId": "distribution.sample-data.buyer-persona",
+      "change": "check-correction",
+      "source": "https://github.com/dynamicweb/skills/issues/286",
+      "note": "Revision 7: the mcp-get-users-by-usernames binding becomes planned. The check counts the login row of the user name; the MCP user row has no login flag, and the sample data ships a login row and a second profile under the user name. Measured read-only: an earlier MCP add-in release returned only the login row (1), a later one returns every row with the user name (2, the tool description says so), the SQL binding counts 1 on both. The SQL binding is unchanged and is the one a host with local SQL measures; a host without it is UNVERIFIED for this check. The assertion is unchanged."
+    },
+    {
+      "functionIds": ["users.frontend-sign-in"],
+      "change": "ground-scoped",
+      "source": "https://github.com/dynamicweb/skills/issues/286",
+      "note": "Revision 7: the ground users.na.no-signed-in-persona lists users.frontend-sign-in.persona-signs-in only; app-placed is evaluated as usual. The runner (Get-LedgerFunctionState) skips a check that a check-scoped ground rules out, so the function's state is the state of the checks the ground leaves, and NOT-APPLICABLE when it leaves none. swift.sign-in.sign-in-entry, which requires the capability users.frontend-sign-in, is then evaluated on an edition with a sign-in page and no signed-in persona. A ruling on the whole function still blocks. No edition carried this ruling. Green and red controls in Requirements.Tests.ps1."
     }
   ]
 }

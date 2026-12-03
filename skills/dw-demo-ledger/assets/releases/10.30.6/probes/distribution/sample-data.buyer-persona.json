@@ -16,14 +16,15 @@
     {
       "id": "mcp-get-users-by-usernames",
       "surface": "mcp",
-      "status": "implemented",
+      "status": "planned",
       "handler": "mcp-count",
       "operation": "get_users_by_usernames",
       "arguments": {
         "userNames": [
           "{buyerUserName}"
         ]
-      }
+      },
+      "reason": "Not equivalent: the MCP user row carries no login flag, so the read cannot tell the login row from a profile that shares the user name. Measured read-only on the sample data, whose user name has a login row and a second profile: one MCP release returned only the login row (1), a later one returns every row with the user name (2), while the SQL binding counts 1 on both. The binding stays planned until the MCP row exposes the login flag."
     },
     {
       "id": "local-sql",

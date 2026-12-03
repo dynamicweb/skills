@@ -3,6 +3,12 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.13]
+
+- `dw-demo-ledger` snapshot **10.30.6 revision 7** (#286). The digest changes, so a build locked on revision 6 needs a re-lock with `Update-DwLedgerLock.ps1`.
+- `distribution.sample-data.buyer-persona` is measured through its SQL binding; the MCP binding is planned. The check counts the login row of the buyer's user name, and the MCP user row has no login flag: a newer MCP add-in returns every row that carries the user name, so the sample data's second profile made the check fail although the data was right.
+- `users.na.no-signed-in-persona` on `users.frontend-sign-in` rules out only the persona sign-in check; the sign-in page check is evaluated as usual. A check that a check-scoped ground rules out no longer blocks a capability requirement on its function, so `swift.sign-in` is evaluated on an edition with a sign-in page and no signed-in persona. A ruling on the whole function still blocks.
+
 ## [6.13.12]
 
 - `dw-pim-localization`, `dw-demo-pim`, `dw-demo-swift`: a new product language is created, unlocked and translated in that order, each step with an assert; a missing translation is shown as the platform shows it; translations can carry their own review status; the workflow container's creation path is stated correctly.

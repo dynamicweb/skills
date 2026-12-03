@@ -344,7 +344,10 @@
       "notApplicable": [
         {
           "id": "users.na.no-signed-in-persona",
-          "when": "The demo has no signed-in storefront persona."
+          "when": "The demo has no signed-in storefront persona. Only the persona sign-in check is ruled out: the sign-in page is still checked, so a function that requires this one stands on that check.",
+          "checks": [
+            "users.frontend-sign-in.persona-signs-in"
+          ]
         }
       ],
       "sources": [
