@@ -14,10 +14,15 @@ Get-LedgerRows -Context $context
 #Requires -Version 7.0
 function Get-LedgerFunctionState {
     # PASS when every locked check of the function passed in this run; otherwise the state that prevents it.
+    # A check that a check-scoped ground rules out does not count: the function stands on the checks the ground
+    # leaves, and is NOT-APPLICABLE only when the ground leaves none.
     param($Context,[string]$FunctionId)
     $ids=@($Context.build.lock.checkIds|Where-Object {$Context.checks[$_].functionId -eq $FunctionId})
     if($FunctionId -notin $Context.build.functions -or $ids.Count -eq 0){return 'ABSENT'}
-    $states=@(foreach($id in $ids){(Get-LedgerRow $Context $id).result})
+    $ruling=if($Context.build.rulings -and $Context.build.rulings.ContainsKey($FunctionId)){$Context.build.rulings[$FunctionId]}else{$null}
+    $scoped=if($null -ne $ruling -and $ruling.applies -eq $false){@(@($Context.functions[$FunctionId].notApplicable|Where-Object {$_.id -eq $ruling.rule})[0].checks|Where-Object {$_})}else{@()}
+    $states=@(foreach($id in $ids){$result=(Get-LedgerRow $Context $id).result;if($result -eq 'NOT-APPLICABLE' -and $id -cin $scoped){continue};$result})
+    if($states.Count -eq 0){return 'NOT-APPLICABLE'}
     foreach($state in @('CIRCULAR','ERROR','FAIL','UNSUPPORTED','DISABLED','UNVERIFIED','NOT-APPLICABLE')){if($state -in $states){return $state}}
     return 'PASS'
 }

@@ -130,7 +130,8 @@ Describe 'Rulings come first and a named function must pass' {
                 'fx.loop-a'=@{id='fx.loop-a';requires=@(@{kind='capability';id='fx.loop-b';expected=$true});notApplicable=@()}
                 'fx.loop-b'=@{id='fx.loop-b';requires=@(@{kind='capability';id='fx.loop-a';expected=$true});notApplicable=@()}
                 'fx.text'=@{id='fx.text';requires=@(@{kind='capability';id='external identity tenant supplied at runtime';expected=$true});notApplicable=@()}
-                'fx.scoped'=@{id='fx.scoped';requires=@();notApplicable=@(@{id='one-check-only';when='Only the first check is ruled out';checks=@('fx.scoped.one')})}
+                'fx.scoped'=@{id='fx.scoped';requires=@();notApplicable=@(@{id='one-check-only';when='Only the first check is ruled out';checks=@('fx.scoped.one')};@{id='whole';when='The whole function is ruled out'})}
+                'fx.on-scoped'=@{id='fx.on-scoped';requires=@(@{kind='capability';id='fx.scoped';expected=$true});notApplicable=@()}
             }
             $checks=@{};foreach($id in $functions.Keys){$checks["$id.one"]=@{id="$id.one";functionId=$id;intent=@{level='configured';proves='p'}}}
             $checks['fx.base.two']=@{id='fx.base.two';functionId='fx.base';intent=@{level='configured';proves='p'}}
@@ -213,6 +214,30 @@ Describe 'Rulings come first and a named function must pass' {
         $rows=New-Run @{'fx.scoped.one'='PASS';'fx.scoped.two'='FAIL'} @('fx.scoped.one','fx.scoped.two') @('fx.scoped') $ruling
         (Get-Result $rows 'fx.scoped.two').result | Should -Be FAIL
         Get-LedgerVerdict $rows.ToArray() | Should -Be FAIL
+    }
+    It 'a check a scoped ground rules out does not block a capability: the function stands on the checks the ground leaves' {
+        $ruling=@{'fx.scoped'=@{applies=$false;rule='one-check-only';evidence='Owner ruling on the first check.'}}
+        $rows=New-Run @{'fx.scoped.two'='PASS';'fx.on-scoped.one'='PASS'} @('fx.scoped.one','fx.scoped.two','fx.on-scoped.one') @('fx.scoped','fx.on-scoped') $ruling
+        (Get-Result $rows 'fx.scoped.one').result | Should -Be 'NOT-APPLICABLE'
+        (Get-Result $rows 'fx.on-scoped.one').result | Should -Be PASS
+        Should -Invoke Invoke-LedgerCheck -Times 1 -Exactly -ParameterFilter {$Check.id -eq 'fx.on-scoped.one'}
+        Get-LedgerVerdict $rows.ToArray() | Should -Be PASS
+    }
+    It 'RED CONTROL: the checks a scoped ground leaves still decide the capability' {
+        $ruling=@{'fx.scoped'=@{applies=$false;rule='one-check-only';evidence='Owner ruling on the first check.'}}
+        $rows=New-Run @{'fx.scoped.two'='FAIL';'fx.on-scoped.one'='PASS'} @('fx.scoped.one','fx.scoped.two','fx.on-scoped.one') @('fx.scoped','fx.on-scoped') $ruling
+        $row=Get-Result $rows 'fx.on-scoped.one'
+        $row.result | Should -Be UNVERIFIED
+        $row.reason | Should -Be "Required capability: function 'fx.scoped' is FAIL in this run."
+        $rows=New-Run @{'fx.on-scoped.one'='PASS'} @('fx.scoped.one','fx.on-scoped.one') @('fx.scoped','fx.on-scoped') $ruling
+        (Get-Result $rows 'fx.on-scoped.one').reason | Should -Be "Required capability: function 'fx.scoped' is NOT-APPLICABLE in this run."
+    }
+    It 'RED CONTROL: a ruling on the whole function still blocks the capability' {
+        $ruling=@{'fx.scoped'=@{applies=$false;rule='whole';evidence='Owner ruling on the function.'}}
+        $rows=New-Run @{'fx.on-scoped.one'='PASS'} @('fx.scoped.one','fx.scoped.two','fx.on-scoped.one') @('fx.scoped','fx.on-scoped') $ruling
+        (Get-Result $rows 'fx.scoped.two').result | Should -Be 'NOT-APPLICABLE'
+        (Get-Result $rows 'fx.on-scoped.one').reason | Should -Be "Required capability: function 'fx.scoped' is NOT-APPLICABLE in this run."
+        Should -Invoke Invoke-LedgerCheck -Times 0 -Exactly
     }
     It 'accepts a non-empty list of check ids on a ground and refuses an empty one' {
         $function=@{id='fx.one';area='fx';name='One';skill='dw-demo-ledger';status='candidate';requires=@();inputs=@();checks=@();notApplicable=@(@{id='scoped';when='Only one check';checks=@('fx.one.a')});sources=@()}
