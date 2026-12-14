@@ -209,6 +209,19 @@ The user points at a real page ("recreate go-pakgroup.com's front page here").
    !important}`, add the `aos-animate` class to `.aos-init` elements, set every
    `img.loading='eager'`, then scroll the full height in steps. On a cookie banner, decline
    non-essential.
+
+   **Then measure the design; don't judge it from the picture.** A 700 and an 800 heading, a
+   4px and a pill corner, `#efefef` and `#f7f7f7` look alike in a screenshot and set the whole
+   site's feel. Read the computed styles in the browser (`getComputedStyle`; a Truvio agent
+   gets them as the `Styles` of its page-look tool): the heading font, weight and size, the body font, the
+   menu's weight and case, the buttons' colours, `border-radius` and padding, the background of
+   each full-width band from the top down, and the content width. Set the design system from
+   those numbers **before any page**, because every row and block inherits it: typography
+   weight nearest the number (700 Bold, 800 ExtraBold, 900 Black), the button shape from the
+   corner (Squared / Rounded / Pill), and the seven scheme ids filled with the measured band
+   colours (page background → `light`, light bands → `lightgrey1`/`lightgrey2`, dark bands →
+   `dark`/`darksubtle`, brand → `primary`). Read the same numbers off your rebuilt page and
+   compare them in step 6.
 2. **Get exact content, don't scrape.** If the source is a Dynamicweb solution, `/dwapi` is
    open and authoritative: `/dwapi/content/areas`, `/dwapi/content/pages?AreaId=<id>`, and
    **`/dwapi/content/rows/<pageId>/Desktop`** for a page's full rows → columns → paragraphs →
@@ -221,12 +234,20 @@ The user points at a real page ("recreate go-pakgroup.com's front page here").
    `DefinitionId` + row layout (`ContainerWidth`/`GapX`). Verify every target type exists via
    `get_item_types`. Swift v1 → v2 has no `TextAdvanced` and no `SectionHeader`; both collapse
    to `Swift-v2_Text`. Full-bleed flush tile grids need `ContainerWidth: 4` + `GapX: 0`.
+   `ProductGroupGrid` shows at most five per row: six or more like tiles are a `6Columns` row
+   of `Card`s (a white card on a grey band is the paragraph's own `ColorSchemeId` on a
+   `lightgrey1` row). The pictures in one row of cards share one shape and margin; a line
+   drawing needs room around it in the file itself, or it fills the card edge to edge.
+   A video over the upload cap plays from its absolute address on the source site
+   (`VideoSource.Path`). A newsletter or contact form is a real form (see the form recipe in
+   `dw-swift-migrate-site`'s content-rebuild reference), never a picture of one.
 4. **Media on disk**, per the bulk-media gotcha in `dw-swift-page-blocks` — never base64 dozens
    of images through `upload_file`.
 5. **Links to pages that don't exist in the target** resolve to nothing. Either point them at
    the source site's absolute URLs or leave them off — say which you did.
 6. Then follow the shared discipline below, and verify by re-shooting and diffing against
-   step 1.
+   step 1: the pictures band by band, and the measured numbers (band colours in order,
+   heading weights, button corner).
 
 ### Header, footer and un-reproducible modules
 

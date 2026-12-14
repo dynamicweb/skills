@@ -3,6 +3,11 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.14]
+
+- `dw-swift-page-design` Mode C: measure the source's design in the browser before building (heading weight as a number, button corner, band colours top to bottom, content width) and set typography, button style and the seven scheme ids from those numbers before any page; compare the same numbers on the rebuilt page. A screenshot does not tell a 700 from an 800 heading, or a slightly rounded corner from a pill.
+- `dw-swift-page-design`: six or more like tiles are a `6Columns` row of Cards (`ProductGroupGrid` stops at five per row); pictures in one row of cards share a shape and margin; a video over the upload cap plays from the source's address; a form is a real form.
+- `dw-swift-migrate-site` content-rebuild: the Swift 2 form template is `Designs/Swift-v2/Forms/Form/Default.cshtml` (a bare `Forms/Form/Default.cshtml` is refused), placed with `BasicForms` in `Swift-v2_App`.
 ## [6.13.13]
 
 - `dw-demo-ledger` snapshot **10.30.6 revision 7** (#286). The digest changes, so a build locked on revision 6 needs a re-lock with `Update-DwLedgerLock.ps1`.
