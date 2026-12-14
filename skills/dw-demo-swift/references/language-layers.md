@@ -14,6 +14,7 @@
 - [Audit group `primaryPageId` after every AreaCopy — at the shop page it blanks every PDP](#audit-group-primarypageid-after-every-areacopy--at-the-shop-page-it-blanks-every-pdp)
 - [A master-layer `ParagraphSave` writes THROUGH to the language layers](#a-master-layer-paragraphsave-writes-through-to-the-language-layers)
 - [The recycle bin is keyed to the MASTER row, and `totalCount` always reads 0](#the-recycle-bin-is-keyed-to-the-master-row-and-totalcount-always-reads-0)
+- [The tax word comes from the base contract](#the-tax-word-comes-from-the-base-contract)
 - [`Translations.xml` keys are case-sensitive — and the shipped file carries case-variant pairs](#translationsxml-keys-are-case-sensitive--and-the-shipped-file-carries-case-variant-pairs)
 - [A header language switch that keeps the product, search, order and checkout step](#a-header-language-switch-that-keeps-the-product-search-order-and-checkout-step)
 - [Demo judgement — localize the demo path, not the whole site](#demo-judgement--localize-the-demo-path-not-the-whole-site)
@@ -199,6 +200,17 @@ not go hunting in the language areas' bins.** `RecycleBinEntityType` is
 **`GetRecycleBins` reports `model.totalCount = 0` while `model.data` carries rows.** Measured at 58 and 69
 entries against a `totalCount` of 0. Any paging or emptiness check on `totalCount` is wrong by
 construction: **count `model.data`.**
+
+## The tax word comes from the base contract
+
+The shipped `Translations.xml` says VAT for `en-US` on its tax keys (`VAT`, `Incl. VAT`, `Excl. VAT`,
+`Total incl. VAT` and sixteen more) and has no value for most languages, so a United States shop read
+"Incl. VAT" and a Dutch one the English key. The Distribution's base contract states the word per
+culture (`deliveryTarget.hostFiles.translations`: tax, GST, VAT, BTW, moms, mva, MwSt., TTC and HT,
+IVA, ALV), and every build writes it after the Swift release Files are in place
+(`Install-DwDemoFiles.ps1`; the Foundry's blank build and Swift release roll). Do not fix these keys
+per demo. Write your own text on them only where the customer uses another word ("Sales tax"), and
+assert the rendered cart shows it.
 
 ## `Translations.xml` keys are case-sensitive — and the shipped file carries case-variant pairs
 

@@ -3,6 +3,11 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.15]
+
+- `dw-demo-base` `Install-DwDemoFiles.ps1` writes the base contract's `deliveryTarget.hostFiles.translations` into the Swift release's `Translations.xml`: the tax word per language (tax for en-US, BTW, moms, MwSt., IVA). The release says VAT for en-US and has no value for most languages, so a United States shop read "Incl. VAT". A Distribution without the block builds as before.
+- `dw-demo-swift` language-layers: the tax labels come from the base contract; a demo writes its own only where it wants another word.
+
 ## [6.13.14]
 
 - `dw-swift-page-design` Mode C: measure the source's design in the browser before building (heading weight as a number, button corner, band colours top to bottom, content width) and set typography, button style and the seven scheme ids from those numbers before any page; compare the same numbers on the rebuilt page. A screenshot does not tell a 700 from an 800 heading, or a slightly rounded corner from a pill.
