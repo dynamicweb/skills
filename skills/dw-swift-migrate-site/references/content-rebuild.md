@@ -215,9 +215,11 @@ afterwards wipes its fields, so choose before writing content.
 ## Recipes
 
 - **A form.** Create the form and its fields with the form tools, set the form's template to the
-  design's form template (`Forms/Form/Default.cshtml` on Swift 2; the automatic one renders a
-  broken image per field), place the form app with `place_app_paragraph`, and set only its
-  `FormId` setting.
+  design's form template (`Designs/Swift-v2/Forms/Form/Default.cshtml` on Swift 2, measured on
+  10.30.5; a bare `Forms/Form/Default.cshtml` is refused as not a file; list them with
+  `get_templates` and folder `Designs/<design>/Forms/Form`; the automatic one renders a
+  broken image per field), place the form app with `place_app_paragraph` (`moduleSystemName`
+  `BasicForms`, `itemType` `Swift-v2_App`), and set only its `FormId` setting.
 - **A table.** A plain `<table>` with `<thead>` and `<tbody>` in a Text paragraph, no styles. Keep
   it to the columns a phone shows: a wide table pushed a phone page wider than the screen, so
   split a wide one into rows or cards.
