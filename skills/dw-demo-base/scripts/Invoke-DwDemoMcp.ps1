@@ -25,6 +25,9 @@
          -Server picks one by name. The base URL is the server url without
          /admin/mcp; the token is its Authorization header without "Bearer ".
          A header value of ${NAME} is read from that environment variable.
+         A server with a headersHelper and no Authorization header gets it from
+         that command, run as Claude Code runs it (the server url and name in
+         CLAUDE_CODE_MCP_SERVER_URL and CLAUDE_CODE_MCP_SERVER_NAME).
 
     The token is never printed, never part of an error message and never put
     on a process argument list.
@@ -125,7 +128,8 @@ function Read-DwMcpJson {
                 if ($h.Name -ieq 'Authorization') { $auth = "$($h.Value)" }
             }
         }
-        $out += [pscustomobject]@{ name = $p.Name; url = "$($v.url)"; authorization = $auth }
+        $helper = if ($v.PSObject.Properties['headersHelper']) { "$($v.headersHelper)" } else { $null }
+        $out += [pscustomobject]@{ name = $p.Name; url = "$($v.url)"; authorization = $auth; headersHelper = $helper }
     }
     , $out
 }
@@ -165,6 +169,32 @@ function ConvertFrom-DwAuthorization {
     $key
 }
 
+# The Authorization header a server's headersHelper prints. The command comes from the same .mcp.json the MCP
+# client runs it from. Its output is the secret, so a failure names the server and the exit code only.
+function Get-DwHelperAuthorization {
+    param([Parameter(Mandatory)]$Server, [Parameter(Mandatory)][string]$WorkingDirectory, [int]$TimeoutSec = 30)
+    $psi = [System.Diagnostics.ProcessStartInfo]::new()
+    if ($IsWindows) { $psi.FileName = $env:ComSpec; $psi.Arguments = "/d /s /c `"$($Server.headersHelper)`"" }
+    else { $psi.FileName = '/bin/sh'; $psi.ArgumentList.Add('-c'); $psi.ArgumentList.Add($Server.headersHelper) }
+    $psi.WorkingDirectory = (Resolve-Path -LiteralPath $WorkingDirectory).Path
+    $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    $psi.Environment['CLAUDE_CODE_MCP_SERVER_URL'] = $Server.url
+    $psi.Environment['CLAUDE_CODE_MCP_SERVER_NAME'] = $Server.name
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    $stdout = $proc.StandardOutput.ReadToEndAsync(); $null = $proc.StandardError.ReadToEndAsync()
+    if (-not $proc.WaitForExit($TimeoutSec * 1000)) {
+        try { $proc.Kill($true) } catch { }
+        throw "The headersHelper of '$($Server.name)' gave no answer in $TimeoutSec seconds."
+    }
+    if ($proc.ExitCode -ne 0) { throw "The headersHelper of '$($Server.name)' failed (exit $($proc.ExitCode))." }
+    $doc = $null
+    try { $doc = $stdout.Result | ConvertFrom-Json } catch { $doc = $null }
+    $hit = if ($doc) { @($doc.PSObject.Properties | Where-Object { $_.Name -ieq 'Authorization' }) } else { @() }
+    if ($hit.Count -eq 0) { throw "The headersHelper of '$($Server.name)' printed no Authorization header." }
+    "$($hit[0].Value)"
+}
+
 # The connection: { BaseUrl; Token; Source }. Explicit -BaseUrl + env first, then .mcp.json.
 function Resolve-DwDemoMcpConnection {
     param([string]$BaseUrl, [string]$TokenEnv, [string]$SolutionDir, [string]$Server)
@@ -177,7 +207,9 @@ function Resolve-DwDemoMcpConnection {
     }
     $path = Join-Path $SolutionDir '.mcp.json'
     $chosen = Select-DwMcpServer -Servers (Read-DwMcpJson -Path $path) -Name $Server
-    $token = ConvertFrom-DwAuthorization $chosen.authorization
+    $auth = $chosen.authorization
+    if (-not $auth -and $chosen.headersHelper) { $auth = Get-DwHelperAuthorization -Server $chosen -WorkingDirectory $SolutionDir }
+    $token = ConvertFrom-DwAuthorization $auth
     if (-not $token) {
         throw "Server '$($chosen.name)' in $path has no Authorization header with a key."
     }

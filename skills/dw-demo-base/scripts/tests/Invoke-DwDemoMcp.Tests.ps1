@@ -125,6 +125,31 @@ Describe 'Resolve-DwDemoMcpConnection' {
     }
 }
 
+Describe 'A server with a headersHelper' {
+    BeforeAll {
+        function New-HelperDemo([string]$Body) {
+            $dir = Join-Path $TestDrive ([guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $dir | Out-Null
+            $script = (Join-Path $dir 'h.ps1') -replace '\\', '/'
+            Set-Content -LiteralPath $script -Value $Body
+            @{ mcpServers = @{ 'dw-demo-x' = @{ type = 'http'; url = 'https://x.example/admin/mcp'; headersHelper = "pwsh -NoProfile -File `"$script`"" } } } |
+                ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $dir '.mcp.json')
+            $dir
+        }
+    }
+    It 'gets its key from the command, which is told the server url and name' {
+        $dir = New-HelperDemo '@{ Authorization = "Bearer $($env:CLAUDE_CODE_MCP_SERVER_NAME)|$($env:CLAUDE_CODE_MCP_SERVER_URL)" } | ConvertTo-Json -Compress'
+        (Resolve-DwDemoMcpConnection -SolutionDir $dir).Token | Should -Be 'dw-demo-x|https://x.example/admin/mcp'
+    }
+    It 'names the server when the command fails, and shows nothing it printed' {
+        $dir = New-HelperDemo 'Write-Output "leaked-value"; [Console]::Error.WriteLine("leaked-value"); exit 3'
+        $err = $null; try { Resolve-DwDemoMcpConnection -SolutionDir $dir } catch { $err = "$_" }
+        $err | Should -Match "dw-demo-x.*exit 3"
+        $err | Should -Not -Match 'leaked-value'
+    }
+    It 'refuses output without an Authorization header' {
+        { Resolve-DwDemoMcpConnection -SolutionDir (New-HelperDemo '"{}"') } | Should -Throw '*no Authorization header*'
+    }
+}
 Describe 'Assert-DwDemoMcpMode' {
     It 'accepts exactly one mode' {
         { Assert-DwDemoMcpMode -List } | Should -Not -Throw

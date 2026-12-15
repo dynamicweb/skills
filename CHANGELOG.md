@@ -3,6 +3,10 @@
 All notable changes to the Dynamicweb Skills plugin are recorded here. The
 `version` field in `.claude-plugin/marketplace.json` tracks these entries.
 
+## [6.13.16]
+
+- `dw-demo-base` `Invoke-DwDemoMcp.ps1` reads the MCP key from a server's `headersHelper` in `.mcp.json` when the entry has no `Authorization` header, so a demo whose key lives in a password manager works from the command line too. `mcp-setup.md` describes the helper as the way to keep the key in no file.
+
 ## [6.13.15]
 
 - `dw-demo-base` `Install-DwDemoFiles.ps1` writes the base contract's `deliveryTarget.hostFiles.translations` into the Swift release's `Translations.xml`: the tax word per language (tax for en-US, BTW, moms, MwSt., IVA). The release says VAT for en-US and has no value for most languages, so a United States shop read "Incl. VAT". A Distribution without the block builds as before.
