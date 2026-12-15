@@ -78,8 +78,10 @@ Describe 'Offline edition file composition on Windows' -Skip:(-not $IsWindows) {
         foreach($dir in $notes,(Join-Path $hostDir 'obj'),(Join-Path $dist 'layers/base')){New-Item -ItemType Directory -Force $dir|Out-Null}
         $archiveRoot=Join-Path $TestDrive 'archive-source';New-Item -ItemType Directory -Force (Join-Path $archiveRoot 'Files')|Out-Null
         '<Globalsettings><System><Security><EncryptPassword>0</EncryptPassword></Security></System></Globalsettings>'|Set-Content (Join-Path $archiveRoot 'Files/GlobalSettings.config')
+        New-Item -ItemType Directory -Force (Join-Path $archiveRoot 'Files/Templates/Designs/Swift-v2')|Out-Null
+        "<?xml version=`"1.0`" encoding=`"utf-8`"?>`n<translations>`n  <key name=`"incl. VAT`">`n    <translation culture=`"en-US`"><![CDATA[incl. VAT]]></translation>`n  </key>`n  <key name=`"Incl. VAT`">`n    <translation culture=`"en-US`"><![CDATA[Incl. VAT]]></translation>`n    <translation culture=`"da-DK`"><![CDATA[Inkl. moms]]></translation>`n  </key>`n</translations>"|Set-Content (Join-Path $archiveRoot 'Files/Templates/Designs/Swift-v2/Translations.xml')
         $zip=Join-Path $notes 'fixture.zip';[IO.Compression.ZipFile]::CreateFromDirectory($archiveRoot,$zip)
-        $contract=@{deliveryTarget=@{hostFiles=@{swiftRelease=@{tag='fixture';asset='fixture.zip';url='https://github.com/dynamicweb/Swift/releases/download/fixture/fixture.zip';sha256=(Get-FileHash $zip).Hash};globalSettings=@{required=@(@{path='/Globalsettings/Ecom/Assortments/UseAssortments';value='True'})}}}}
+        $contract=@{deliveryTarget=@{hostFiles=@{swiftRelease=@{tag='fixture';asset='fixture.zip';url='https://github.com/dynamicweb/Swift/releases/download/fixture/fixture.zip';sha256=(Get-FileHash $zip).Hash};globalSettings=@{required=@(@{path='/Globalsettings/Ecom/Assortments/UseAssortments';value='True'})};translations=@{file='Templates/Designs/Swift-v2/Translations.xml';required=@(@{key='Incl. VAT';values=[ordered]@{'en-US'='Incl. tax';'da-DK'='Inkl. moms';'nl-NL'='Incl. BTW'}},@{key='VAT';values=[ordered]@{'en-US'='Tax'}})}}}}
         Write-DwBuildJson (Join-Path $dist 'layers/base/base.contract.json') $contract
         foreach($layer in 'base','surface-fixture','theme-default'){
             $folder=Join-Path $dist "layers/$layer/files";New-Item -ItemType Directory -Force $folder|Out-Null
@@ -113,6 +115,15 @@ Describe 'Offline edition file composition on Windows' -Skip:(-not $IsWindows) {
         [xml]$settings=Get-Content -Raw (Join-Path $files 'GlobalSettings.config')
         $settings.Globalsettings.Ecom.Assortments.UseAssortments|Should -Be 'True'
         $settings.Globalsettings.System.Security.EncryptPassword|Should -Be '1'
+        # The base contract's tax words land in the Swift release's Translations.xml: exact key, changed value, new culture, new key.
+        $labels=[xml](Get-Content -Raw (Join-Path $files 'Templates/Designs/Swift-v2/Translations.xml'))
+        $label={param($key,$culture) @(@($labels.translations.key|Where-Object {$_.GetAttribute('name') -ceq $key})[0].SelectNodes('translation')|Where-Object {$_.GetAttribute('culture') -eq $culture})[0].InnerText}
+        (& $label 'Incl. VAT' 'en-US')|Should -BeExactly 'Incl. tax'
+        (& $label 'Incl. VAT' 'da-DK')|Should -BeExactly 'Inkl. moms'
+        (& $label 'Incl. VAT' 'nl-NL')|Should -BeExactly 'Incl. BTW'
+        (& $label 'incl. VAT' 'en-US')|Should -BeExactly 'incl. VAT'
+        (& $label 'VAT' 'en-US')|Should -BeExactly 'Tax'
+        @($labels.translations.key).Count|Should -Be 3
         $priorUser=$env:DW_SQL_USER;$priorPassword=$env:DW_SQL_PASSWORD
         try {
             $env:DW_SQL_USER='fixture-user';$env:DW_SQL_PASSWORD='fixture<&value'

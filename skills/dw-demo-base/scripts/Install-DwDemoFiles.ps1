@@ -87,6 +87,40 @@ try {
             }
         }
     }
+    # The base contract's words for the Swift release's Translations.xml (the tax word per language:
+    # the release says VAT for en-US and nothing for most languages). Keys match by exact name.
+    $hostFiles=$contract.deliveryTarget.hostFiles
+    if($hostFiles.PSObject.Properties['translations'] -and $hostFiles.translations) {
+        $translations=$hostFiles.translations
+        if($translations.file -cne 'Templates/Designs/Swift-v2/Translations.xml'){throw "Unsupported translations file in the base contract: $($translations.file)"}
+        $translationsPath=Join-Path $p.Files $translations.file
+        $labels=[xml]::new();$labels.PreserveWhitespace=$true;$labels.Load($translationsPath)
+        if($labels.DocumentElement.LocalName -cne 'translations'){throw 'Invalid Translations.xml root.'}
+        function Add-LabelNode($Parent,$Node) {
+            # Keep the file's own indentation: a new node goes before the parent's closing whitespace.
+            $last=$Parent.LastChild;$first=@($Parent.ChildNodes | Where-Object {$_.NodeType -in 'Whitespace','SignificantWhitespace'})[0]
+            if($first -and $last -and $last.NodeType -in 'Whitespace','SignificantWhitespace'){$null=$Parent.InsertBefore($labels.CreateWhitespace($first.Value),$last);$null=$Parent.InsertBefore($Node,$last)}
+            else{$null=$Parent.AppendChild($Node)}
+        }
+        $labelKeys=[Collections.Generic.Dictionary[string,Xml.XmlElement]]::new([StringComparer]::Ordinal)
+        foreach($node in $labels.DocumentElement.SelectNodes('key')){$name=$node.GetAttribute('name');if(-not $labelKeys.ContainsKey($name)){$labelKeys[$name]=$node}}
+        $labelsChanged=0
+        foreach($required in $translations.required) {
+            $key=$null
+            if(-not $labelKeys.TryGetValue([string]$required.key,[ref]$key)) {
+                $key=$labels.CreateElement('key');$key.SetAttribute('name',[string]$required.key);$null=$key.AppendChild($labels.CreateWhitespace("`n  "))
+                Add-LabelNode $labels.DocumentElement $key;$labelKeys[[string]$required.key]=$key
+            }
+            foreach($value in $required.values.PSObject.Properties) {
+                $node=@($key.SelectNodes('translation') | Where-Object {$_.GetAttribute('culture') -ieq $value.Name})[0]
+                if($node -and $node.InnerText -ceq [string]$value.Value){continue}
+                if($node){$node.RemoveAll();$node.SetAttribute('culture',$value.Name)}
+                else{$node=$labels.CreateElement('translation');$node.SetAttribute('culture',$value.Name);Add-LabelNode $key $node}
+                $null=$node.AppendChild($labels.CreateCDataSection([string]$value.Value));$labelsChanged++
+            }
+        }
+        if($labelsChanged){$labels.Save($translationsPath)}
+    }
     $settings=Join-Path $p.Files 'GlobalSettings.config'
     [xml]$xml=Get-Content -Raw $settings
     function Merge-SettingsNode($Source,$Target) {
